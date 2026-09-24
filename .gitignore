@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+
+.env
+.env.*
+
+venv/
+.venv/
+yolo-cat-env/
+
+.DS_Store
