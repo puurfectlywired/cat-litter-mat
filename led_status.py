@@ -6,9 +6,13 @@ from gpiozero import LED
 # COMMON-CATHODE RGB LED GPIO PINS
 # ----------------------------------------
 
-red = LED(16)
-green = LED(20)
-blue = LED(21)
+RED_PIN = 16
+GREEN_PIN = 20
+BLUE_PIN = 21
+
+red = LED(RED_PIN)
+green = LED(GREEN_PIN)
+blue = LED(BLUE_PIN)
 
 
 # ----------------------------------------
@@ -16,6 +20,9 @@ blue = LED(21)
 # ----------------------------------------
 
 def led_off():
+    """
+    Turn off all LED colours and stop any flashing.
+    """
     red.off()
     green.off()
     blue.off()
@@ -37,6 +44,9 @@ def set_blue():
 
 
 def set_yellow():
+    """
+    Red + green = yellow.
+    """
     led_off()
     red.on()
     green.on()
@@ -47,44 +57,61 @@ def set_yellow():
 # ----------------------------------------
 
 def set_normal():
-    """Solid green - system operating normally."""
+    """
+    Solid green.
+    System operating normally.
+    """
     set_green()
 
 
 def set_ammonia_alert():
-    """Solid yellow - ammonia level elevated."""
+    """
+    Solid yellow.
+    Ammonia level is elevated / litter needs attention.
+    """
     set_yellow()
 
 
+def start_bluetooth_pairing():
+    """
+    Flashing blue.
+    Bluetooth pairing / searching for beacon.
+
+    Runs in the background so the rest of the
+    program can continue operating.
+    """
+    led_off()
+
+    blue.blink(
+        on_time=0.5,
+        off_time=0.5,
+        background=True
+    )
+
+
 def set_bluetooth_connected():
-    """Solid blue - Bluetooth beacon connected."""
+    """
+    Solid blue.
+    Bluetooth beacon successfully connected.
+    """
     set_blue()
 
 
-def flash_bluetooth(duration=5, interval=0.5):
-    """Flashing blue - Bluetooth pairing/searching."""
+def start_fault():
+    """
+    Flashing red.
+    System fault.
 
-    end_time = time.time() + duration
+    Runs in the background so the rest of the
+    program can continue operating.
+    """
+    led_off()
 
-    while time.time() < end_time:
-        set_blue()
-        time.sleep(interval)
-
-        led_off()
-        time.sleep(interval)
-
-
-def flash_fault(duration=5, interval=0.5):
-    """Flashing red - system fault."""
-
-    end_time = time.time() + duration
-
-    while time.time() < end_time:
-        set_red()
-        time.sleep(interval)
-
-        led_off()
-        time.sleep(interval)
+    red.blink(
+        on_time=0.5,
+        off_time=0.5,
+        background=True
+    )
 
 
 # ----------------------------------------
@@ -106,14 +133,21 @@ def test_led_states():
     time.sleep(3)
 
     print("3. BLUETOOTH PAIRING - Flashing Blue")
-    flash_bluetooth(duration=5)
+    start_bluetooth_pairing()
+
+    # The test script waits here only so we can see it.
+    # The blue LED itself is flashing in the background.
+    time.sleep(5)
 
     print("4. BLUETOOTH CONNECTED - Solid Blue")
     set_bluetooth_connected()
     time.sleep(3)
 
     print("5. SYSTEM FAULT - Flashing Red")
-    flash_fault(duration=5)
+    start_fault()
+
+    # Again, flashing happens in the background.
+    time.sleep(5)
 
     print("6. LED OFF")
     led_off()
@@ -123,8 +157,8 @@ def test_led_states():
 
 
 # ----------------------------------------
-# RUN TEST ONLY WHEN FILE IS LAUNCHED
-# DIRECTLY
+# RUN TEST ONLY WHEN THIS FILE IS
+# LAUNCHED DIRECTLY
 # ----------------------------------------
 
 if __name__ == "__main__":
