@@ -43,15 +43,6 @@ def set_blue():
     blue.on()
 
 
-def set_yellow():
-    """
-    Red + green = yellow.
-    """
-    led_off()
-    red.on()
-    green.on()
-
-
 # ----------------------------------------
 # SYSTEM STATUS FUNCTIONS
 # ----------------------------------------
@@ -69,7 +60,7 @@ def set_ammonia_alert():
     Solid yellow.
     Ammonia level is elevated / litter needs attention.
     """
-    set_yellow()
+    set_red()
 
 
 def start_bluetooth_pairing():
@@ -128,7 +119,7 @@ def test_led_states():
     set_normal()
     time.sleep(3)
 
-    print("2. AMMONIA ALERT - Solid Yellow")
+    print("2. AMMONIA ALERT - Solid Red")
     set_ammonia_alert()
     time.sleep(3)
 
