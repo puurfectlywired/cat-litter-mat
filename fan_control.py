@@ -3,8 +3,8 @@ from time import sleep
 
 fan = DigitalOutputDevice(13)
 
-FAN_ON_TEMP = 55.0
-FAN_OFF_TEMP = 50.0
+FAN_ON_TEMP =50.0
+FAN_OFF_TEMP = 45.0
 
 def get_cpu_temp():
     with open("/sys/class/thermal/thermal_zone0/temp", "r") as file:
