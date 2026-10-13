@@ -10,3 +10,4 @@ venv/
 yolo-cat-env/
 
 .DS_Store
+mq137_calibration.json

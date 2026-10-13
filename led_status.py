@@ -57,7 +57,7 @@ def set_normal():
 
 def set_ammonia_alert():
     """
-    Solid yellow.
+    Solid red.
     Ammonia level is elevated / litter needs attention.
     """
     set_red()
