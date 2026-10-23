@@ -15,3 +15,10 @@ yolo-cat-env/
 
 .DS_Store
 mq137_calibration.json
+
+# Firebase credentials
+*firebase-service-account*.json
+*service-account*.json
+
+# Raspberry Pi GPIO temporary files
+.lgd-nfy*

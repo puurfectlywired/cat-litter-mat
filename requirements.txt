@@ -1,0 +1,6 @@
+Adafruit-Blinka==9.2.0
+adafruit-circuitpython-ads1x15==3.0.5
+bleak==3.0.2
+gpiozero==2.0.1
+RPi.GPIO==0.7.1
+firebase-admin==7.7.0
