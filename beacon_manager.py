@@ -13,9 +13,9 @@ from bleak import BleakScanner
 
 PAIRING_FILE = "paired_beacons.json"
 
-RSSI_HISTORY_SIZE = 3
-NEAR_THRESHOLD = -60
-BEACON_TIMEOUT = 5.0
+RSSI_HISTORY_SIZE = 5
+NEAR_THRESHOLD = -70
+BEACON_TIMEOUT = 8.0
 
 
 # ============================================================
@@ -84,10 +84,18 @@ class BeaconManager:
             return
 
         rssi = advertisement_data.rssi
-
+        current_time = time.time()
+        
+        #Clear outdated RSSI readings if the beacon has been missing longer than the timeout
+        if (
+           self.last_seen[mac] > 0
+           and current_time - self.last_seen[mac] > BEACON_TIMEOUT
+        ):
+            self.rssi_history[mac].clear()
+        
         self.latest_rssi[mac] = rssi
-        self.last_seen[mac] = time.time()
-
+        self.last_seen[mac] = current_time
+        
         self.rssi_history[mac].append(rssi)
 
 

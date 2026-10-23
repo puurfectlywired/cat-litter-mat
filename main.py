@@ -1,13 +1,15 @@
 
+"""Smart Litter Mat - MQ137 monitoring with Firebase Firestore."""
+
+import os
 import threading
-import time
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
 
 from ammonia_monitor import (
     load_calibration,
     get_status,
     calibrate_clean,
-    get_threshold_voltage,
     CALIBRATION_TIME,
 )
 
@@ -19,262 +21,439 @@ from led_status import (
 )
 
 from fan_control import start_fan_control
-from mqtt_client import LitterMatMQTT, BASE_TOPIC
+from firebase_client import FirestoreLink
 
 
-# ============================================================
+# ==========================================
 # SETTINGS
-# ============================================================
+# ==========================================
 
 MONITOR_INTERVAL = 5
 
-AMMONIA_TOPIC = f"{BASE_TOPIC}/ammonia/status"
-CALIBRATION_TOPIC = f"{BASE_TOPIC}/calibration/status"
-CALIBRATION_COMMAND = f"{BASE_TOPIC}/commands/calibration"
-
-# Protect MQ-137 readings and calibration state.
+# Thread synchronization
 sensor_lock = threading.Lock()
+calibration_lock = threading.Lock()
 
-# Prevent overlapping calibration requests.
 calibration_active = threading.Event()
-
-# Stop the program cleanly.
+calibrated = threading.Event()
 stop_event = threading.Event()
 
-mqtt = None
+# Firebase connection
+link = None
+
+# Calibration thread
+calibration_worker = None
 
 
-# ============================================================
-# MQTT PUBLISHING
-# ============================================================
+# ==========================================
+# TIME
+# ==========================================
 
-def publish_status(topic, data):
-    data["device"] = "mat001"
-    data["timestamp"] = (
-        datetime.now().astimezone().isoformat()
-    )
-
-    if mqtt is not None:
-        mqtt.publish(topic, data, qos=1)
+def now():
+    return datetime.now(timezone.utc).isoformat()
 
 
-# ============================================================
-# CALIBRATION
-# ============================================================
+# ==========================================
+# AMMONIA CALIBRATION
+# ==========================================
 
-def run_calibration():
+def run_calibration(command_ref):
+    """
+    Calibrate the MQ137 after the user confirms
+    that the litter box has been cleaned.
+    """
+
+    print("\nStarting MQ137 calibration...", flush=True)
+
     try:
-        publish_status(
-            CALIBRATION_TOPIC,
-            {
-                "status": "IN_PROGRESS",
-                "duration_seconds": CALIBRATION_TIME
-            }
-        )
-
-        # Wait for any current sensor reading to finish.
-        # Normal monitoring skips readings during calibration.
+        # Prevent sensor readings during calibration
         with sensor_lock:
             baseline = calibrate_clean()
 
-        publish_status(
-            CALIBRATION_TOPIC,
-            {
-                "status": "COMPLETE",
-                "baseline_voltage": round(baseline, 3),
-                "threshold_voltage": round(
-                    get_threshold_voltage(), 3
-                )
-            }
+        calibrated.set()
+
+        print(
+            f"Calibration complete. Baseline: {baseline:.3f} V",
+            flush=True,
         )
 
-    except Exception as error:
-        print("Calibration error:", error)
+        # Update Firebase
+        link.publish(
+            status="checking",
+            calibration_status="complete",
+            baseline=round(baseline, 3),
+            calibration_completed_at=now(),
+            alert_active=False,
+            message="Calibration complete. Checking ammonia levels.",
+        )
+
+        # Acknowledge the app command
+        link.command_result(
+            command_ref,
+            status="completed",
+            baseline_voltage=round(baseline, 3),
+            response="Calibration completed successfully.",
+        )
+
+    except Exception as exc:
+
+        calibrated.clear()
+
+        print(f"Calibration failed: {exc}", flush=True)
 
         start_fault()
 
-        publish_status(
-            CALIBRATION_TOPIC,
-            {
-                "status": "ERROR",
-                "message": "Calibration failed. Check Pi logs."
-            }
+        link.publish(
+            status="error",
+            calibration_status="error",
+            alert_active=False,
+            message="Calibration failed. Check Raspberry Pi logs.",
+        )
+
+        link.command_result(
+            command_ref,
+            status="failed",
+            response="Calibration failed. Check Raspberry Pi logs.",
         )
 
     finally:
         calibration_active.clear()
 
 
-# ============================================================
-# MQTT COMMAND HANDLER
-# ============================================================
+# ==========================================
+# FIREBASE COMMAND HANDLER
+# ==========================================
 
-def handle_command(topic, payload):
-    if topic != CALIBRATION_COMMAND:
-        return
+def handle_command(command_ref, data):
+    """
+    Handle commands received from the Flutter app
+    through Cloud Firestore.
+    """
 
-    if not isinstance(payload, dict):
-        return
+    global calibration_worker
 
-    if payload.get("command") != "litter_cleaned":
-        return
+    command = data.get("command")
 
-    if calibration_active.is_set():
-        publish_status(
-            CALIBRATION_TOPIC,
-            {
-                "status": "BUSY",
-                "message": "Calibration already running."
-            }
+    print(f"Firebase command received: {command}", flush=True)
+
+    if command != "litter_cleaned":
+
+        link.command_result(
+            command_ref,
+            status="failed",
+            response="Unknown ammonia command.",
         )
         return
 
-    calibration_active.set()
+    with calibration_lock:
 
-    print("\nLitter cleaned command received.")
+        # Do not allow overlapping calibrations
+        if stop_event.is_set() or calibration_active.is_set():
 
-    worker = threading.Thread(
-        target=run_calibration,
-        daemon=True
-    )
+            link.command_result(
+                command_ref,
+                status="failed",
+                response="Device stopping or calibration already running.",
+            )
+            return
 
-    worker.start()
+        calibration_active.set()
+
+        # Wait until any current reading has finished
+        with sensor_lock:
+
+            print(
+                "Litter cleaned command received. Recalibrating...",
+                flush=True,
+            )
+
+            link.publish(
+                status="calibrating",
+                calibration_status="in_progress",
+                calibration_started_at=now(),
+                calibration_duration_seconds=CALIBRATION_TIME,
+                calibration_completed_at=None,
+                alert_active=False,
+                voltage=None,
+                average=None,
+                percent_increase=None,
+                reading_at=None,
+                sensor_status=None,
+                message="Calibrating MQ137 with clean litter.",
+            )
+
+        link.command_result(
+            command_ref,
+            status="in_progress",
+            response="MQ137 calibration started.",
+        )
+
+        # Run calibration without blocking Firestore
+        calibration_worker = threading.Thread(
+            target=run_calibration,
+            args=(command_ref,),
+            daemon=True,
+        )
+
+        calibration_worker.start()
 
 
-# ============================================================
-# AMMONIA MONITORING
-# ============================================================
+# ==========================================
+# MQ137 MONITORING
+# ==========================================
 
 def monitor_ammonia():
+    """
+    Read MQ137 sensor data and publish the latest
+    reading and status to Firebase.
+    """
+
     previous_status = None
+
+    print("MQ137 monitoring thread started.", flush=True)
 
     while not stop_event.is_set():
 
+        # Do not read during calibration
         if calibration_active.is_set():
-            stop_event.wait(1)
+
+            previous_status = None
+            stop_event.wait(MONITOR_INTERVAL)
+            continue
+
+        # Wait until the first calibration exists
+        if not calibrated.is_set():
+
+            previous_status = None
+            stop_event.wait(MONITOR_INTERVAL)
             continue
 
         try:
+
             with sensor_lock:
-                # Calibration might have started while
-                # we were waiting for the lock.
+
+                # Calibration may have started while waiting
                 if calibration_active.is_set():
                     continue
 
                 reading = get_status()
 
-            status = reading["status"]
+                raw_status = reading["status"]
 
-            # Only change LED when the status changes.
-            if status != previous_status:
+                if raw_status not in ("CLEAN", "DIRTY"):
+                    raise ValueError(
+                        f"Unexpected MQ137 status: {raw_status}"
+                    )
 
-                if status == "DIRTY":
-                    set_ammonia_alert()
+                # Convert sensor status into app status
+                if raw_status == "DIRTY":
+                    status = "elevated"
                 else:
-                    set_normal()
+                    status = "normal"
 
-                previous_status = status
+                # ==================================
+                # RGB LED STATUS
+                # ==================================
 
-            publish_status(
-                AMMONIA_TOPIC,
-                {
-                    "voltage": round(reading["voltage"], 3),
-                    "average": round(reading["average"], 3),
-                    "baseline": round(reading["baseline"], 3),
-                    "percent_increase": round(
-                        reading["percent_increase"], 2
+                if status != previous_status:
+
+                    if status == "elevated":
+                        set_ammonia_alert()
+                        print("AMMONIA ALERT: ELEVATED", flush=True)
+
+                    else:
+                        set_normal()
+                        print("Ammonia status: NORMAL", flush=True)
+
+                    previous_status = status
+
+                # ==================================
+                # FIREBASE UPDATE
+                # ==================================
+
+                link.publish(
+                    status=status,
+                    sensor_status=raw_status,
+
+                    voltage=round(reading["voltage"], 3),
+                    average=round(reading["average"], 3),
+                    baseline=round(reading["baseline"], 3),
+                    threshold=round(reading["threshold"], 3),
+                    percent_increase=round(
+                        reading["percent_increase"], 3
                     ),
-                    "threshold": round(reading["threshold"], 3),
-                    "status": status
-                }
-            )
 
-            print(
-                f"MQ-137: {reading['voltage']:.3f} V | "
-                f"Status: {status}"
-            )
+                    reading_at=now(),
+                    calibration_status="complete",
+                    alert_active=(status == "elevated"),
 
-        except Exception as error:
-            print("MQ-137 monitoring error:", error)
+                    message=(
+                        "Elevated ammonia detected. Clean litter box."
+                        if status == "elevated"
+                        else "Ammonia level normal."
+                    ),
+                )
+
+                print(
+                    f"MQ137: {reading['voltage']:.3f} V | "
+                    f"Average: {reading['average']:.3f} V | "
+                    f"Status: {status.upper()}",
+                    flush=True,
+                )
+
+        except Exception as exc:
+
+            print(f"MQ137 monitoring error: {exc}", flush=True)
+
+            previous_status = None
+
             start_fault()
+
+            link.publish(
+                status="error",
+                voltage=None,
+                average=None,
+                reading_at=None,
+                sensor_status=None,
+                message="MQ137 sensor error. Check Raspberry Pi logs.",
+            )
 
         stop_event.wait(MONITOR_INTERVAL)
 
+    print("MQ137 monitoring stopped.", flush=True)
 
-# ============================================================
-# MAIN SYSTEM
-# ============================================================
+
+# ==========================================
+# MAIN PROGRAM
+# ==========================================
 
 def main():
-    global mqtt
 
-    print("========================================")
+    global link
+
+    # Use project directory for calibration files
+    os.chdir(Path(__file__).resolve().parent)
+
+    print("=" * 45)
     print("SMART LITTER MAT")
-    print("========================================")
+    print("MQ137 + FIREBASE FIRESTORE")
+    print("=" * 45)
 
-    # Load saved calibration.
-    calibrated = load_calibration()
+    # ==================================
+    # LOAD CALIBRATION
+    # ==================================
 
-    # Start temperature-controlled fan.
-    fan_stop_event, fan_thread = start_fan_control()
+    if load_calibration():
 
-    try:
-        # Start MQTT communication.
-        mqtt = LitterMatMQTT(
-            command_handler=handle_command
+        calibrated.set()
+
+        print("Saved MQ137 calibration loaded.", flush=True)
+
+        initial_status = "checking"
+        calibration_status = "complete"
+
+    else:
+
+        print(
+            "No saved calibration. Waiting for calibration command.",
+            flush=True,
         )
 
-        mqtt.connect()
+        initial_status = "uncalibrated"
+        calibration_status = "required"
 
-        print("Connecting to EMQX Cloud...")
+    # ==================================
+    # FIREBASE
+    # ==================================
 
-        if mqtt.connected.wait(timeout=15):
-            print("MQTT ready.")
-        else:
-            print("MQTT offline. Local monitoring continues.")
+    link = FirestoreLink(handle_command)
 
-        # Only start ammonia monitoring if calibrated.
-        if calibrated:
-            monitor_thread = threading.Thread(
-                target=monitor_ammonia,
-                daemon=True
-            )
-            monitor_thread.start()
-        else:
-            print(
-                "No MQ-137 calibration found. "
-                "Waiting for calibration command."
-            )
+    link.publish(
+        status=initial_status,
+        calibration_status=calibration_status,
+        voltage=None,
+        average=None,
+        baseline=None,
+        threshold=None,
+        percent_increase=None,
+        sensor_status=None,
+        reading_at=None,
+        alert_active=False,
+        message="Smart Litter Mat starting.",
+    )
 
-        print("System running. Press Ctrl+C to stop.")
+    # ==================================
+    # FAN CONTROL
+    # ==================================
 
-        while not stop_event.is_set():
-            stop_event.wait(1)
+    fan_stop, fan_thread = start_fan_control()
+
+    # ==================================
+    # MONITORING THREAD
+    # ==================================
+
+    monitor_thread = threading.Thread(
+        target=monitor_ammonia,
+        daemon=True,
+    )
+
+    try:
+
+        # Start Firebase communication
+        link.start()
+
+        # Start sensor monitoring
+        monitor_thread.start()
+
+        print("\nSystem running.", flush=True)
+        print("Firebase device: mat001", flush=True)
+        print("MQ137 monitoring every 5 seconds.", flush=True)
+        print("Press Ctrl+C to stop.\n", flush=True)
+
+        while not stop_event.wait(1):
+            pass
 
     except KeyboardInterrupt:
-        print("\nStopping Smart Litter Mat...")
+
+        print("\nStopping Smart Litter Mat...", flush=True)
 
     finally:
+
         stop_event.set()
 
-        # Avoid closing the sensor or LED while calibration
-        # is still using them.
-        if calibration_active.is_set():
-            print("Waiting for calibration to finish...")
-            while calibration_active.is_set():
-                time.sleep(0.5)
+        # Wait for calibration to finish safely
+        with calibration_lock:
+            worker = calibration_worker
 
-        fan_stop_event.set()
+        if worker is not None and worker.is_alive():
+            print(
+                "Waiting for active calibration to finish...",
+                flush=True,
+            )
+            worker.join()
+
+        if monitor_thread.is_alive():
+            monitor_thread.join()
+
+        # Stop fan
+        fan_stop.set()
         fan_thread.join()
 
-        if mqtt is not None:
-            mqtt.disconnect()
+        # Publish offline status
+        link.publish(
+            status="offline",
+            alert_active=False,
+            message="Smart Litter Mat stopped.",
+        )
 
+        # Stop Firebase connection
+        link.close()
+
+        # Turn off LED
         led_off()
 
-        print("Smart Litter Mat stopped.")
+        print("Smart Litter Mat stopped.", flush=True)
 
 
 if __name__ == "__main__":
     main()
-

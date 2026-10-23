@@ -1,3 +1,7 @@
+# Firebase credentials
+*firebase-service-account*.json
+*service-account*.json
+
 __pycache__/
 *.pyc
 *.pyo
