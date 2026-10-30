@@ -28,7 +28,7 @@ SETTLING_TIME = 15 * 60       # 30 minutes
 TEST_DURATION = 90 * 60       # 90 minutes
 SAMPLE_INTERVAL = 60          # 1 minute
 
-FILENAME = "mq137_clean_litter.csv"
+FILENAME = "mq137_clean_litter_20261029.csv"
 
 
 # ----------------------------------------
