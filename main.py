@@ -258,14 +258,15 @@ def monitor_ammonia():
                 if status != previous_status:
 
                     if status == "elevated":
-                        set_ammonia_alert()
-                        print("AMMONIA ALERT: ELEVATED", flush=True)
+                       set_ammonia_alert()
+                       print("LED Status: Elevated (RED)", flush=True)
 
-                    else:
-                        set_normal()
-                        print("Ammonia status: NORMAL", flush=True)
+                else:
+                    set_normal()
+                    print("LED Status: Normal (GREEN)", flush=True)
 
-                    previous_status = status
+                previous_status = status
+              
 
                 # ==================================
                 # FIREBASE UPDATE
@@ -308,7 +309,7 @@ def monitor_ammonia():
             previous_status = None
 
             start_fault()
-
+            print("LED Status: FLASHING RED - Sensor error", flush=True)
             link.publish(
                 status="error",
                 voltage=None,
