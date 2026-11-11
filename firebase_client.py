@@ -22,6 +22,9 @@ KEY_PATH = (
     / ".config/littermat/firebase-service-account.json"
 )
 
+# Firebase Authentication UID for alert history
+ALERT_USER_UID = "mCqinnMzJtOeR93QqnfbW543Eu42"
+
 SYNC_INTERVAL = 5
 
 
@@ -32,6 +35,13 @@ SYNC_INTERVAL = 5
 class FirestoreLink:
 
     def __init__(self, command_handler):
+
+        if not ALERT_USER_UID:
+            raise RuntimeError(
+                "LITTERMAT_ALERT_USER_UID is not configured. "
+                "Set it to the Firebase Authentication UID "
+                "that should receive ammonia alerts."
+            )
 
         self.command_handler = command_handler
 
@@ -116,6 +126,12 @@ class FirestoreLink:
             flush=True,
         )
 
+        print(
+            "Active ammonia alerts: "
+            f"users/{ALERT_USER_UID}/active_alerts",
+            flush=True,
+        )
+
     # ======================================
     # CLAIM PENDING COMMAND
     # ======================================
@@ -123,7 +139,8 @@ class FirestoreLink:
     def claim(self, ref):
         """
         Claim a pending command in a transaction.
-        Prevents processing it more than once.
+        Prevents simultaneous workers from
+        claiming the same request.
         """
 
         @firestore.transactional
@@ -159,11 +176,31 @@ class FirestoreLink:
     # ======================================
 
     def upload_status(self, state):
+        """
+        Update live MQ137 readings under
+        users/{UID}/status/ammonia.
 
-        ref = (
-            self.db.collection("device_status")
-            .document(DEVICE_ID)
+        Create new ammonia alerts under
+        users/{UID}/active_alerts.
+        """
+
+        # Live ammonia readings for Flutter app
+        user_status_ref = (
+            self.db.collection("users")
+            .document(ALERT_USER_UID)
+            .collection("status")
+            .document("ammonia")
         )
+
+        # User-specific active ammonia alerts.
+        alert_ref = (
+            self.db.collection("users")
+            .document(ALERT_USER_UID)
+            .collection("active_alerts")
+            .document()
+        )
+
+        state = dict(state)
 
         state.update(
             device_id=DEVICE_ID,
@@ -171,26 +208,27 @@ class FirestoreLink:
             updated_at=firestore.SERVER_TIMESTAMP,
         )
 
-        alert_ref = ref.collection("alerts").document()
-
         @firestore.transactional
         def publish_transaction(txn):
 
-            snapshot = ref.get(
+            snapshot = user_status_ref.get(
                 transaction=txn,
                 timeout=10,
             )
 
             previous = snapshot.to_dict() or {}
 
-            # Overwrite current device status
-            txn.set(ref, state, merge=True)
+            # Update user-specific ammonia status.
+            txn.set(user_status_ref, state, merge=True)
 
-            # Create one alert when status becomes elevated
-            if (
+            # Create one alert when the ammonia
+            # status changes to elevated.
+            create_alert = (
                 state.get("status") == "elevated"
                 and not previous.get("alert_active")
-            ):
+            )
+
+            if create_alert:
 
                 txn.set(
                     alert_ref,
@@ -206,14 +244,18 @@ class FirestoreLink:
                     },
                 )
 
-                print(
-                    "New ammonia alert created in Firestore.",
-                    flush=True,
-                )
+            return create_alert
 
-        publish_transaction(
+        alert_created = publish_transaction(
             self.db.transaction(max_attempts=3)
         )
+
+        if alert_created:
+            print(
+                "New ammonia alert saved to "
+                f"users/{ALERT_USER_UID}/active_alerts",
+                flush=True,
+            )
 
     # ======================================
     # UPLOAD COMMAND RESPONSES
@@ -245,6 +287,8 @@ class FirestoreLink:
 
     def check_commands(self):
 
+        # Calibration commands remain in
+        # their existing Firestore location.
         commands = (
             self.db.collection("device_commands")
             .document(DEVICE_ID)
@@ -290,14 +334,14 @@ class FirestoreLink:
 
             results = list(self.pending.items())
 
-        # Upload latest ammonia state
+        # Upload latest ammonia readings
         if state:
             self.upload_status(state)
 
-        # Update the result of any commands
+        # Upload calibration command results
         self.upload_command_results(results)
 
-        # Check for commands from the app
+        # Check for commands from Flutter
         if not self.stopped.is_set():
             self.check_commands()
 
@@ -323,7 +367,6 @@ class FirestoreLink:
                     flush=True,
                 )
 
-            # Wait before checking again
             self.stopped.wait(SYNC_INTERVAL)
 
     # ======================================
@@ -336,7 +379,7 @@ class FirestoreLink:
 
         self.thread.join(timeout=30)
 
-        # Attempt to send final status and any
+        # Attempt to send final status and
         # remaining command acknowledgements.
         if self.thread.is_alive():
             print(
@@ -361,3 +404,4 @@ class FirestoreLink:
                     f"Final Firebase update failed: {exc}",
                     flush=True,
                 )
+

@@ -1,0 +1,61 @@
+timestamp,trial,actual_cat,predicted_cat,confidence_percent,result,image_file
+2026-11-11T16:16:01,1,Okja,Okja,72.7,PASS,Okja_trial01_Okja_PASS_2026-11-11_16-16-01.jpg
+2026-11-11T16:16:11,2,Okja,Okja,86.5,PASS,Okja_trial02_Okja_PASS_2026-11-11_16-16-11.jpg
+2026-11-11T16:16:26,3,Okja,Okja,87.1,PASS,Okja_trial03_Okja_PASS_2026-11-11_16-16-26.jpg
+2026-11-11T16:16:38,4,Okja,Okja,87.9,PASS,Okja_trial04_Okja_PASS_2026-11-11_16-16-38.jpg
+2026-11-11T16:16:47,5,Okja,Okja,87.1,PASS,Okja_trial05_Okja_PASS_2026-11-11_16-16-47.jpg
+2026-11-11T16:16:54,6,Okja,Okja,91.5,PASS,Okja_trial06_Okja_PASS_2026-11-11_16-16-54.jpg
+2026-11-11T16:17:09,7,Okja,Okja,88.1,PASS,Okja_trial07_Okja_PASS_2026-11-11_16-17-09.jpg
+2026-11-11T16:17:15,8,Okja,Okja,91.4,PASS,Okja_trial08_Okja_PASS_2026-11-11_16-17-15.jpg
+2026-11-11T16:17:19,9,Okja,Okja,75.7,PASS,Okja_trial09_Okja_PASS_2026-11-11_16-17-19.jpg
+2026-11-11T16:17:34,10,Okja,Okja,84.2,PASS,Okja_trial10_Okja_PASS_2026-11-11_16-17-34.jpg
+2026-11-11T16:18:03,11,Okja,Okja,87.1,PASS,Okja_trial11_Okja_PASS_2026-11-11_16-18-03.jpg
+2026-11-11T16:18:15,12,Okja,Okja,86.5,PASS,Okja_trial12_Okja_PASS_2026-11-11_16-18-15.jpg
+2026-11-11T16:18:17,13,Okja,Okja,89.0,PASS,Okja_trial13_Okja_PASS_2026-11-11_16-18-17.jpg
+2026-11-11T16:18:39,14,Okja,Okja,87.5,PASS,Okja_trial14_Okja_PASS_2026-11-11_16-18-39.jpg
+2026-11-11T16:18:47,15,Okja,Okja,88.5,PASS,Okja_trial15_Okja_PASS_2026-11-11_16-18-47.jpg
+2026-11-11T16:18:55,16,Okja,Multiple detections,0.0,FAIL,Okja_trial16_Multiple_detections_FAIL_2026-11-11_16-18-55.jpg
+2026-11-11T16:19:05,17,Okja,Okja,83.7,PASS,Okja_trial17_Okja_PASS_2026-11-11_16-19-05.jpg
+2026-11-11T16:19:11,18,Okja,Okja,84.6,PASS,Okja_trial18_Okja_PASS_2026-11-11_16-19-11.jpg
+2026-11-11T16:19:23,19,Okja,Okja,73.8,PASS,Okja_trial19_Okja_PASS_2026-11-11_16-19-23.jpg
+2026-11-11T16:19:27,20,Okja,Okja,76.1,PASS,Okja_trial20_Okja_PASS_2026-11-11_16-19-27.jpg
+2026-11-11T16:20:28,1,Kujza,Okja,89.8,FAIL,Kujza_trial01_Okja_FAIL_2026-11-11_16-20-28.jpg
+2026-11-11T16:20:33,2,Kujza,Kujza,90.9,PASS,Kujza_trial02_Kujza_PASS_2026-11-11_16-20-33.jpg
+2026-11-11T16:20:38,3,Kujza,Kujza,64.4,PASS,Kujza_trial03_Kujza_PASS_2026-11-11_16-20-38.jpg
+2026-11-11T16:20:47,4,Kujza,No detection,0.0,FAIL,Kujza_trial04_No_detection_FAIL_2026-11-11_16-20-47.jpg
+2026-11-11T16:20:53,5,Kujza,Kujza,59.1,PASS,Kujza_trial05_Kujza_PASS_2026-11-11_16-20-52.jpg
+2026-11-11T16:21:10,6,Kujza,Kujza,64.0,PASS,Kujza_trial06_Kujza_PASS_2026-11-11_16-21-10.jpg
+2026-11-11T16:21:21,7,Kujza,Kujza,77.4,PASS,Kujza_trial07_Kujza_PASS_2026-11-11_16-21-21.jpg
+2026-11-11T16:21:29,8,Kujza,No detection,0.0,FAIL,Kujza_trial08_No_detection_FAIL_2026-11-11_16-21-29.jpg
+2026-11-11T16:21:34,9,Kujza,Kujza,78.1,PASS,Kujza_trial09_Kujza_PASS_2026-11-11_16-21-34.jpg
+2026-11-11T16:21:37,10,Kujza,Kujza,87.0,PASS,Kujza_trial10_Kujza_PASS_2026-11-11_16-21-37.jpg
+2026-11-11T16:21:42,11,Kujza,Kujza,79.2,PASS,Kujza_trial11_Kujza_PASS_2026-11-11_16-21-42.jpg
+2026-11-11T16:21:49,12,Kujza,Kujza,92.8,PASS,Kujza_trial12_Kujza_PASS_2026-11-11_16-21-49.jpg
+2026-11-11T16:21:53,13,Kujza,Kujza,91.1,PASS,Kujza_trial13_Kujza_PASS_2026-11-11_16-21-53.jpg
+2026-11-11T16:21:59,14,Kujza,Kujza,93.3,PASS,Kujza_trial14_Kujza_PASS_2026-11-11_16-21-59.jpg
+2026-11-11T16:22:03,15,Kujza,Kujza,89.8,PASS,Kujza_trial15_Kujza_PASS_2026-11-11_16-22-03.jpg
+2026-11-11T16:22:11,16,Kujza,Kujza,83.5,PASS,Kujza_trial16_Kujza_PASS_2026-11-11_16-22-11.jpg
+2026-11-11T16:22:25,17,Kujza,Kujza,90.8,PASS,Kujza_trial17_Kujza_PASS_2026-11-11_16-22-25.jpg
+2026-11-11T16:22:38,18,Kujza,Kujza,91.4,PASS,Kujza_trial18_Kujza_PASS_2026-11-11_16-22-38.jpg
+2026-11-11T16:22:41,19,Kujza,Kujza,73.8,PASS,Kujza_trial19_Kujza_PASS_2026-11-11_16-22-41.jpg
+2026-11-11T16:22:47,20,Kujza,Kujza,73.5,PASS,Kujza_trial20_Kujza_PASS_2026-11-11_16-22-47.jpg
+2026-11-11T16:24:01,1,Zeusu,Zeusu,88.0,PASS,Zeusu_trial01_Zeusu_PASS_2026-11-11_16-24-01.jpg
+2026-11-11T16:24:05,2,Zeusu,Zeusu,89.0,PASS,Zeusu_trial02_Zeusu_PASS_2026-11-11_16-24-05.jpg
+2026-11-11T16:24:09,3,Zeusu,Zeusu,87.2,PASS,Zeusu_trial03_Zeusu_PASS_2026-11-11_16-24-09.jpg
+2026-11-11T16:24:20,4,Zeusu,Zeusu,88.9,PASS,Zeusu_trial04_Zeusu_PASS_2026-11-11_16-24-20.jpg
+2026-11-11T16:24:24,5,Zeusu,Zeusu,92.6,PASS,Zeusu_trial05_Zeusu_PASS_2026-11-11_16-24-24.jpg
+2026-11-11T16:24:28,6,Zeusu,Zeusu,44.9,PASS,Zeusu_trial06_Zeusu_PASS_2026-11-11_16-24-28.jpg
+2026-11-11T16:24:31,7,Zeusu,Zeusu,84.1,PASS,Zeusu_trial07_Zeusu_PASS_2026-11-11_16-24-31.jpg
+2026-11-11T16:24:39,8,Zeusu,No detection,0.0,FAIL,Zeusu_trial08_No_detection_FAIL_2026-11-11_16-24-39.jpg
+2026-11-11T16:24:43,9,Zeusu,Zeusu,80.2,PASS,Zeusu_trial09_Zeusu_PASS_2026-11-11_16-24-43.jpg
+2026-11-11T16:24:46,10,Zeusu,Zeusu,52.5,PASS,Zeusu_trial10_Zeusu_PASS_2026-11-11_16-24-46.jpg
+2026-11-11T16:25:02,11,Zeusu,Zeusu,89.9,PASS,Zeusu_trial11_Zeusu_PASS_2026-11-11_16-25-02.jpg
+2026-11-11T16:25:10,12,Zeusu,Zeusu,45.2,PASS,Zeusu_trial12_Zeusu_PASS_2026-11-11_16-25-10.jpg
+2026-11-11T16:25:22,13,Zeusu,Zeusu,81.9,PASS,Zeusu_trial13_Zeusu_PASS_2026-11-11_16-25-22.jpg
+2026-11-11T16:25:26,14,Zeusu,Zeusu,86.1,PASS,Zeusu_trial14_Zeusu_PASS_2026-11-11_16-25-26.jpg
+2026-11-11T16:25:31,15,Zeusu,Zeusu,90.0,PASS,Zeusu_trial15_Zeusu_PASS_2026-11-11_16-25-31.jpg
+2026-11-11T16:25:36,16,Zeusu,Zeusu,81.8,PASS,Zeusu_trial16_Zeusu_PASS_2026-11-11_16-25-36.jpg
+2026-11-11T16:25:46,17,Zeusu,Zeusu,68.4,PASS,Zeusu_trial17_Zeusu_PASS_2026-11-11_16-25-46.jpg
+2026-11-11T16:25:49,18,Zeusu,Multiple detections,0.0,FAIL,Zeusu_trial18_Multiple_detections_FAIL_2026-11-11_16-25-49.jpg
+2026-11-11T16:25:52,19,Zeusu,Zeusu,93.1,PASS,Zeusu_trial19_Zeusu_PASS_2026-11-11_16-25-52.jpg
+2026-11-11T16:25:55,20,Zeusu,Zeusu,88.8,PASS,Zeusu_trial20_Zeusu_PASS_2026-11-11_16-25-55.jpg
