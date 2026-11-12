@@ -1,82 +1,168 @@
+
+"""
+Smart Litter Mat - BLE Beacon Manager
+
+Scans registered BLE beacons using Bleak.
+
+Uses a rolling time window and median RSSI to
+reduce the influence of fluctuating signal readings.
+
+Supports:
+- Saved cat/beacon pairings
+- BLE advertisement scanning
+- Recent RSSI filtering
+- Nearby beacon detection
+- Strongest beacon selection
+"""
+
 import asyncio
 import json
 import os
 import time
+
 from collections import deque
+from pathlib import Path
+from statistics import median
 
 from bleak import BleakScanner
 
 
-# ============================================================
+# ==========================================
 # SETTINGS
-# ============================================================
+# ==========================================
 
-PAIRING_FILE = "paired_beacons.json"
+PROJECT_DIR = Path(__file__).resolve().parent
 
-RSSI_HISTORY_SIZE = 5
-NEAR_THRESHOLD = -70
+PAIRING_FILE = PROJECT_DIR / "paired_beacons.json"
+
+# Keep RSSI readings received during the
+# most recent 12 seconds
+RSSI_WINDOW_SECONDS = 12.0
+
+# Require at least two recent advertisements
+# before accepting a beacon as detected
+MIN_RSSI_SAMPLES = 2
+
+# A beacon must have been heard within
+# the last 8 seconds
 BEACON_TIMEOUT = 8.0
 
+# Provisional nearby RSSI threshold
+NEAR_THRESHOLD = -70
 
-# ============================================================
+# Maximum stored packets per beacon
+MAX_RSSI_HISTORY = 50
+
+
+# ==========================================
 # LOAD SAVED PAIRINGS
-# ============================================================
+# ==========================================
 
 def load_pairings():
+    """
+    Load registered BLE beacon MAC addresses
+    and their associated cat names.
+    """
 
-    if not os.path.exists(PAIRING_FILE):
+    if not PAIRING_FILE.exists():
         return {}
 
     try:
-        with open(PAIRING_FILE, "r") as file:
-            return json.load(file)
 
-    except (json.JSONDecodeError, OSError):
+        with PAIRING_FILE.open("r") as file:
+            data = json.load(file)
+
+        if not isinstance(data, dict):
+            print("Invalid pairing file format.")
+            return {}
+
+        return data
+
+    except (json.JSONDecodeError, OSError) as exc:
+
+        print(
+            f"Could not load BLE pairings: {exc}",
+            flush=True
+        )
+
         return {}
 
 
-# ============================================================
+# ==========================================
 # BEACON MANAGER
-# ============================================================
+# ==========================================
 
 class BeaconManager:
 
     def __init__(self):
 
+        # Load registered cat/beacon pairings
         self.pairings = {
             mac.upper(): cat
             for mac, cat in load_pairings().items()
         }
 
+        # Store (timestamp, RSSI) for each beacon
         self.rssi_history = {
-            mac: deque(maxlen=RSSI_HISTORY_SIZE)
+            mac: deque(maxlen=MAX_RSSI_HISTORY)
             for mac in self.pairings
         }
 
+        # Latest received RSSI
         self.latest_rssi = {
             mac: None
             for mac in self.pairings
         }
 
+        # Last advertisement time
         self.last_seen = {
-            mac: 0
+            mac: 0.0
             for mac in self.pairings
         }
 
+        # Create BLE scanner
         self.scanner = BleakScanner(
             detection_callback=self._advertisement_callback
         )
 
+    # ======================================
+    # REMOVE OLD RSSI READINGS
+    # ======================================
 
-    # --------------------------------------------------------
-    # BLE CALLBACK
-    # --------------------------------------------------------
+    def _remove_old_readings(self, mac, current_time):
+        """
+        Remove readings outside the rolling
+        RSSI measurement window.
+        """
+
+        history = self.rssi_history[mac]
+
+        while history:
+
+            reading_time, _ = history[0]
+
+            if (
+                current_time - reading_time
+                <= RSSI_WINDOW_SECONDS
+            ):
+                break
+
+            history.popleft()
+
+    # ======================================
+    # BLE ADVERTISEMENT CALLBACK
+    # ======================================
 
     def _advertisement_callback(
         self,
         device,
         advertisement_data
     ):
+        """
+        Called when a BLE advertisement arrives.
+
+        Only process registered beacons.
+        """
 
         mac = device.address.upper()
 
@@ -84,83 +170,155 @@ class BeaconManager:
             return
 
         rssi = advertisement_data.rssi
-        current_time = time.time()
-        
-        #Clear outdated RSSI readings if the beacon has been missing longer than the timeout
+
+        if rssi is None:
+            return
+
+        current_time = time.monotonic()
+
+        # Remove outdated measurements
+        self._remove_old_readings(
+            mac,
+            current_time
+        )
+
+        # If the beacon has been missing too long,
+        # start a fresh RSSI history
         if (
-           self.last_seen[mac] > 0
-           and current_time - self.last_seen[mac] > BEACON_TIMEOUT
+            self.last_seen[mac] > 0
+            and current_time - self.last_seen[mac]
+            > BEACON_TIMEOUT
         ):
+
             self.rssi_history[mac].clear()
-        
+
+        # Save newest reading
         self.latest_rssi[mac] = rssi
+
         self.last_seen[mac] = current_time
-        
-        self.rssi_history[mac].append(rssi)
 
+        self.rssi_history[mac].append(
+            (current_time, rssi)
+        )
 
-    # --------------------------------------------------------
-    # START / STOP
-    # --------------------------------------------------------
+    # ======================================
+    # START / STOP BLE SCANNER
+    # ======================================
 
     async def start(self):
+
         await self.scanner.start()
 
+        print(
+            "BLE beacon scanner started.",
+            flush=True
+        )
 
     async def stop(self):
+
         await self.scanner.stop()
 
+        print(
+            "BLE beacon scanner stopped.",
+            flush=True
+        )
 
-    # --------------------------------------------------------
+    # ======================================
     # GET BEACON STATUS
-    # --------------------------------------------------------
+    # ======================================
 
     def get_beacon_status(self):
+        """
+        Return the status of each registered beacon.
 
-        current_time = time.time()
+        The average_rssi field contains the median
+        of recent RSSI readings for compatibility
+        with cat_detection.py.
+        """
+
+        current_time = time.monotonic()
 
         results = {}
 
         for mac, cat_name in self.pairings.items():
 
-            age = current_time - self.last_seen[mac]
+            # Remove readings older than the window
+            self._remove_old_readings(
+                mac,
+                current_time
+            )
 
-            if (
-                self.latest_rssi[mac] is None
-                or age > BEACON_TIMEOUT
-            ):
+            history = self.rssi_history[mac]
+
+            age = (
+                current_time - self.last_seen[mac]
+                if self.last_seen[mac] > 0
+                else None
+            )
+
+            sample_count = len(history)
+
+            valid = (
+                age is not None
+                and age <= BEACON_TIMEOUT
+                and sample_count >= MIN_RSSI_SAMPLES
+            )
+
+            # Not enough recent data
+            if not valid:
 
                 results[mac] = {
                     "cat": cat_name,
                     "detected": False,
-                    "rssi": None,
+                    "rssi": self.latest_rssi[mac],
                     "average_rssi": None,
-                    "near": False
+                    "near": False,
+                    "samples": sample_count,
+                    "age": age
                 }
 
                 continue
 
-            average = (
-                sum(self.rssi_history[mac])
-                / len(self.rssi_history[mac])
+            # Calculate median RSSI
+            readings = [
+                rssi
+                for _, rssi in history
+            ]
+
+            filtered_rssi = float(
+                median(readings)
             )
 
             results[mac] = {
                 "cat": cat_name,
                 "detected": True,
                 "rssi": self.latest_rssi[mac],
-                "average_rssi": average,
-                "near": average >= NEAR_THRESHOLD
+
+                # Median RSSI for compatibility
+                "average_rssi": filtered_rssi,
+
+                "near": (
+                    filtered_rssi >= NEAR_THRESHOLD
+                ),
+
+                "samples": sample_count,
+                "age": age
             }
 
         return results
 
-
-    # --------------------------------------------------------
+    # ======================================
     # FIND CLOSEST CAT
-    # --------------------------------------------------------
+    # ======================================
 
     def get_closest_cat(self):
+        """
+        Return the beacon with the strongest
+        filtered RSSI.
+
+        Strongest RSSI is an estimate of proximity,
+        not a guaranteed physical distance.
+        """
 
         status = self.get_beacon_status()
 
@@ -175,8 +333,9 @@ class BeaconManager:
 
         closest_mac = max(
             detected,
-            key=lambda mac:
-            detected[mac]["average_rssi"]
+            key=lambda mac: (
+                detected[mac]["average_rssi"]
+            )
         )
 
         result = detected[closest_mac].copy()
@@ -186,9 +345,9 @@ class BeaconManager:
         return result
 
 
-# ============================================================
+# ==========================================
 # TERMINAL TEST MODE
-# ============================================================
+# ==========================================
 
 async def terminal_test():
 
@@ -200,13 +359,28 @@ async def terminal_test():
         return
 
     print()
-    print("BLE Beacon Manager")
-    print("==================")
+    print("=" * 45)
+    print("BLE BEACON MANAGER")
+    print("ROLLING MEDIAN RSSI TEST")
+    print("=" * 45)
+
+    print("\nRegistered BLE beacons:")
 
     for mac, cat in manager.pairings.items():
+
         print(f"{cat}: {mac}")
 
-    print()
+    print(
+        f"\nRSSI window: {RSSI_WINDOW_SECONDS} seconds"
+    )
+
+    print(
+        f"Minimum samples: {MIN_RSSI_SAMPLES}"
+    )
+
+    print(
+        f"Nearby threshold: {NEAR_THRESHOLD} dBm"
+    )
 
     await manager.start()
 
@@ -214,23 +388,29 @@ async def terminal_test():
 
         while True:
 
+            print("\n--- BLE STATUS ---")
+
             status = manager.get_beacon_status()
 
             for mac, data in status.items():
 
+                cat = data["cat"]
+
                 if not data["detected"]:
 
                     print(
-                        f'{data["cat"]}: not detected'
+                        f"{cat}: insufficient recent data "
+                        f"({data['samples']} samples)"
                     )
 
                 else:
 
                     print(
-                        f'{data["cat"]}: '
-                        f'{data["rssi"]} dBm '
-                        f'(avg '
-                        f'{data["average_rssi"]:.1f} dBm)'
+                        f"{cat}: "
+                        f"RSSI {data['rssi']} dBm | "
+                        f"Median {data['average_rssi']:.1f} dBm | "
+                        f"Samples {data['samples']} | "
+                        f"Near: {data['near']}"
                     )
 
             closest = manager.get_closest_cat()
@@ -238,33 +418,53 @@ async def terminal_test():
             if closest:
 
                 print(
-                    f'Closest: {closest["cat"]}'
+                    f"\nStrongest beacon: "
+                    f"{closest['cat']}"
+                )
+
+                print(
+                    f"Filtered RSSI: "
+                    f"{closest['average_rssi']:.1f} dBm"
                 )
 
                 if closest["near"]:
 
                     print(
-                        f'>>> {closest["cat"]} '
-                        f'is near the litter mat'
+                        f">>> {closest['cat']} "
+                        f"is near the litter mat"
                     )
 
-            print("------------------")
+            else:
 
-            await asyncio.sleep(0.5)
+                print(
+                    "\nNo beacon has enough recent "
+                    "readings."
+                )
+
+            print("-----------------------------")
+
+            await asyncio.sleep(2)
 
     finally:
 
         await manager.stop()
 
 
-# ============================================================
-# RUN TEST
-# ============================================================
+# ==========================================
+# RUN TERMINAL TEST
+# ==========================================
 
 if __name__ == "__main__":
 
     try:
-        asyncio.run(terminal_test())
+
+        asyncio.run(
+            terminal_test()
+        )
 
     except KeyboardInterrupt:
-        print("\nBLE scanner stopped.")
+
+        print(
+            "\nBLE scanner stopped.",
+            flush=True
+        )

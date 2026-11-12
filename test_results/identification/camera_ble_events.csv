@@ -1,0 +1,17 @@
+timestamp,camera_cat,camera_confidence,ble_cat,ble_mac,ble_rssi,identification_status,image_file
+2026-11-12T00:23:00.230036+00:00,Kujza,0.733,,,,unconfirmed,Kujza_unconfirmed_2026-11-11_17-23-00_230817.jpg
+2026-11-12T00:23:42.933613+00:00,Kujza,0.432,,,,unconfirmed,Kujza_unconfirmed_2026-11-11_17-23-42_933974.jpg
+2026-11-12T00:24:25.682128+00:00,Kujza,0.731,,,,unconfirmed,Kujza_unconfirmed_2026-11-11_17-24-25_686725.jpg
+2026-11-12T00:24:56.527508+00:00,Kujza,0.619,,,,unconfirmed,Kujza_unconfirmed_2026-11-11_17-24-56_527908.jpg
+2026-11-12T00:25:43.336717+00:00,Kujza,0.619,,,,unconfirmed,Kujza_unconfirmed_2026-11-11_17-25-43_338956.jpg
+2026-11-12T00:26:24.274989+00:00,Kujza,0.601,,,,unconfirmed,Kujza_unconfirmed_2026-11-11_17-26-24_280157.jpg
+2026-11-12T00:26:59.064520+00:00,Kujza,0.87,,,,unconfirmed,Kujza_unconfirmed_2026-11-11_17-26-59_064695.jpg
+2026-11-12T00:35:33.686290+00:00,Okja,0.914,okja,C4:64:E3:FA:0C:79,-43.4,matched,Okja_matched_2026-11-11_17-35-33_686520.jpg
+2026-11-12T00:36:41.896826+00:00,Okja,0.928,,,,unconfirmed,Okja_unconfirmed_2026-11-11_17-36-41_899026.jpg
+2026-11-12T00:37:19.224602+00:00,Zeusu,0.889,zeusu,18:04:ED:FA:B6:E3,-43.6,matched,Zeusu_matched_2026-11-11_17-37-19_226518.jpg
+2026-11-12T00:37:56.603528+00:00,Kujza,0.878,kujza,18:04:ED:FA:B8:B5,-39.8,matched,Kujza_matched_2026-11-11_17-37-56_607016.jpg
+2026-11-12T01:20:31.338542+00:00,Kujza,0.908,,,,unconfirmed,Kujza_unconfirmed_2026-11-11_18-20-31_338865.jpg
+2026-11-12T01:20:39.227363+00:00,Kujza,0.865,kujza,18:04:ED:FA:B8:B5,-70.0,matched,Kujza_matched_2026-11-11_18-20-39_228788.jpg
+2026-11-12T01:21:23.259362+00:00,Zeusu,0.931,,,,unconfirmed,Zeusu_unconfirmed_2026-11-11_18-21-23_263021.jpg
+2026-11-12T01:22:16.617461+00:00,Kujza,0.673,okja,C4:64:E3:FA:0C:79,-65.0,mismatch,Kujza_mismatch_2026-11-11_18-22-16_617909.jpg
+2026-11-12T01:23:18.614905+00:00,Okja,0.885,okja,C4:64:E3:FA:0C:79,-54.0,matched,Okja_matched_2026-11-11_18-23-18_615719.jpg

@@ -4,6 +4,7 @@
 import os
 import threading
 import uuid
+from collections import deque
 from pathlib import Path
 
 import firebase_admin
@@ -26,6 +27,9 @@ KEY_PATH = (
 ALERT_USER_UID = "mCqinnMzJtOeR93QqnfbW543Eu42"
 
 SYNC_INTERVAL = 5
+
+# Separate collection for camera + BLE testing
+IDENTIFICATION_COLLECTION = "Identification_logs"
 
 
 # ==========================================
@@ -52,6 +56,9 @@ class FirestoreLink:
 
         # Command acknowledgements awaiting upload
         self.pending = {}
+
+        # Camera + BLE identification events awaiting upload
+        self.identification_events = deque()
 
         self.stopped = threading.Event()
 
@@ -89,6 +96,34 @@ class FirestoreLink:
 
         with self.lock:
             self.pending[ref.path] = (ref, fields)
+
+    # ======================================
+    # QUEUE CAT IDENTIFICATION EVENT
+    # ======================================
+
+    def save_identification(self, event):
+        """
+        Queue a camera + BLE identification event.
+
+        The existing Firebase background thread
+        will upload the event to Firestore.
+        """
+
+        event_id = uuid.uuid4().hex
+
+        with self.lock:
+            self.identification_events.append(
+                (event_id, dict(event))
+            )
+
+        print(
+            f"Identification queued: "
+            f"{event.get('camera_cat')} | "
+            f"{event.get('identification_status')}",
+            flush=True,
+        )
+
+        return event_id
 
     # ======================================
     # START FIREBASE
@@ -129,6 +164,12 @@ class FirestoreLink:
         print(
             "Active ammonia alerts: "
             f"users/{ALERT_USER_UID}/active_alerts",
+            flush=True,
+        )
+
+        print(
+            "Cat identification logs: "
+            f"{IDENTIFICATION_COLLECTION}",
             flush=True,
         )
 
@@ -192,7 +233,7 @@ class FirestoreLink:
             .document("ammonia")
         )
 
-        # User-specific active ammonia alerts.
+        # User-specific active ammonia alerts
         alert_ref = (
             self.db.collection("users")
             .document(ALERT_USER_UID)
@@ -218,11 +259,11 @@ class FirestoreLink:
 
             previous = snapshot.to_dict() or {}
 
-            # Update user-specific ammonia status.
+            # Update user-specific ammonia status
             txn.set(user_status_ref, state, merge=True)
 
             # Create one alert when the ammonia
-            # status changes to elevated.
+            # status changes to elevated
             create_alert = (
                 state.get("status") == "elevated"
                 and not previous.get("alert_active")
@@ -282,13 +323,72 @@ class FirestoreLink:
                     del self.pending[path]
 
     # ======================================
+    # UPLOAD CAT IDENTIFICATION EVENTS
+    # ======================================
+
+    def upload_identifications(self):
+        """
+        Upload queued camera + BLE identification
+        events to the Identification_logs collection.
+
+        Each event is saved as a separate document.
+        """
+
+        while True:
+
+            # Get the oldest queued event
+            with self.lock:
+
+                if not self.identification_events:
+                    return
+
+                event_id, event = (
+                    self.identification_events[0]
+                )
+
+            # Reference the new identification document
+            document = (
+                self.db.collection(
+                    IDENTIFICATION_COLLECTION
+                )
+                .document(event_id)
+            )
+
+            # Upload identification event
+            document.set(
+                {
+                    **event,
+                    "device_id": DEVICE_ID,
+                    "model_version": "v3",
+                    "created_at": firestore.SERVER_TIMESTAMP,
+                },
+                timeout=10,
+            )
+
+            # Remove event only after successful upload
+            with self.lock:
+
+                if (
+                    self.identification_events
+                    and self.identification_events[0][0]
+                    == event_id
+                ):
+                    self.identification_events.popleft()
+
+            print(
+                "Identification saved to Firebase: "
+                f"{IDENTIFICATION_COLLECTION}/{event_id}",
+                flush=True,
+            )
+
+    # ======================================
     # CHECK FOR APP COMMANDS
     # ======================================
 
     def check_commands(self):
 
         # Calibration commands remain in
-        # their existing Firestore location.
+        # their existing Firestore location
         commands = (
             self.db.collection("device_commands")
             .document(DEVICE_ID)
@@ -341,6 +441,9 @@ class FirestoreLink:
         # Upload calibration command results
         self.upload_command_results(results)
 
+        # Upload camera + BLE identification events
+        self.upload_identifications()
+
         # Check for commands from Flutter
         if not self.stopped.is_set():
             self.check_commands()
@@ -379,8 +482,9 @@ class FirestoreLink:
 
         self.thread.join(timeout=30)
 
-        # Attempt to send final status and
-        # remaining command acknowledgements.
+        # Attempt to send final status,
+        # command acknowledgements, and
+        # identification events
         if self.thread.is_alive():
             print(
                 "Firebase worker did not stop cleanly.",
@@ -404,4 +508,3 @@ class FirestoreLink:
                     f"Final Firebase update failed: {exc}",
                     flush=True,
                 )
-
