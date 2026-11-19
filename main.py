@@ -21,6 +21,8 @@ from led_status import (
 )
 
 from fan_control import start_fan_control
+from weight_monitor import WeightMonitor
+from firebase_admin import firestore
 from firebase_client import FirestoreLink
 
 
@@ -29,6 +31,11 @@ from firebase_client import FirestoreLink
 # ==========================================
 
 MONITOR_INTERVAL = 5
+
+# Optional manual Okja testing. Configure BOTH only when testing Okja;
+# leave unset when other cats may use the mat.
+TEST_CAT_USER_UID = os.environ.get("LITTERMAT_TEST_USER_UID", "").strip()
+TEST_CAT_DOC_ID = os.environ.get("LITTERMAT_TEST_CAT_ID", "").strip()
 
 # Thread synchronization
 sensor_lock = threading.Lock()
@@ -256,16 +263,13 @@ def monitor_ammonia():
                 # ==================================
 
                 if status != previous_status:
-
                     if status == "elevated":
-                       set_ammonia_alert()
-                       print("LED Status: Elevated (RED)", flush=True)
-
-                else:
-                    set_normal()
-                    print("LED Status: Normal (GREEN)", flush=True)
-
-                previous_status = status
+                        set_ammonia_alert()
+                        print("LED Status: Elevated (RED)", flush=True)
+                    else:
+                        set_normal()
+                        print("LED Status: Normal (GREEN)", flush=True)
+                    previous_status = status
               
 
                 # ==================================
@@ -325,6 +329,92 @@ def monitor_ammonia():
 
 
 # ==========================================
+# WEIGHT MONITORING (HX711)
+# ==========================================
+
+def publish_live_weight(weight_lb, state):
+    """Publish live weight to device_status/mat001; no visit is created."""
+    link.publish(
+        weight_lb=round(weight_lb, 2) if weight_lb is not None else None,
+        weight_state=state,
+        weight_reading_at=now(),
+        weight_unit="lb",
+    )
+
+
+def save_test_cat_weight(weight_lb):
+    """Save ONE stable reading per placement to Okja's existing weight history.
+
+    Requires explicit test user/cat IDs in environment variables. Does not
+    create a litter-box visit or modify the profile's manually entered weight.
+    """
+    weight_lb = round(weight_lb, 2)
+    link.publish(
+        weight_last_stable_lb=weight_lb,
+        weight_last_stable_at=now(),
+    )
+
+    if not (TEST_CAT_USER_UID and TEST_CAT_DOC_ID):
+        print("HX711: stable reading; Okja history upload DISABLED.", flush=True)
+        return
+
+    def upload():
+        # The Firestore connection may still be starting when the cat steps on.
+        for _ in range(6):
+            if stop_event.is_set():
+                return
+            db = link.db
+            if db is not None:
+                try:
+                    cat_ref = (
+                        db.collection("users").document(TEST_CAT_USER_UID)
+                        .collection("cats").document(TEST_CAT_DOC_ID)
+                    )
+                    snapshot = cat_ref.get(timeout=10)
+                    if not snapshot.exists:
+                        print("HX711: cat profile missing; no measurement saved.", flush=True)
+                        return
+
+                    cat_name = (snapshot.to_dict() or {}).get("name", "")
+                    if str(cat_name).strip().casefold() != "okja":
+                        print("HX711: target document is not Okja; no measurement saved.", flush=True)
+                        return
+
+                    # Match the app's existing weight_measurements schema:
+                    #   weight: number (pounds)
+                    #   timestamp: Firestore Timestamp
+                    # Also keep a separate latest reading; do NOT overwrite the
+                    # cat profile's 'weight' field used as an ID reference.
+                    measurement_ref = (
+                        cat_ref.collection("weight_measurements").document()
+                    )
+                    batch = db.batch()
+                    batch.set(measurement_ref, {
+                        "weight": weight_lb,
+                        "timestamp": firestore.SERVER_TIMESTAMP,
+                    })
+                    batch.update(cat_ref, {
+                        "last_measured_weight_lb": weight_lb,
+                        "weight_measured_at": firestore.SERVER_TIMESTAMP,
+                        "measurement_source": "manual_test",
+                    })
+                    batch.commit(timeout=10)
+                    print(
+                        f"Firebase: Okja weight history saved: {weight_lb:.2f} lb "
+                        f"(document {measurement_ref.id}).",
+                        flush=True,
+                    )
+                except Exception as exc:
+                    print(f"Firebase: Okja weight save failed: {exc}", flush=True)
+                return
+            if stop_event.wait(2):
+                return
+        print("Firebase: connection unavailable; no Okja weight saved.", flush=True)
+
+    threading.Thread(target=upload, daemon=True).start()
+
+
+# ==========================================
 # MAIN PROGRAM
 # ==========================================
 
@@ -337,7 +427,7 @@ def main():
 
     print("=" * 45)
     print("SMART LITTER MAT")
-    print("MQ137 + FIREBASE FIRESTORE")
+    print("MQ137 + HX711 + FIREBASE FIRESTORE")
     print("=" * 45)
 
     # ==================================
@@ -398,6 +488,16 @@ def main():
         daemon=True,
     )
 
+    weight_monitor = WeightMonitor(
+        on_live=publish_live_weight,
+        on_stable=save_test_cat_weight,
+        stop_event=stop_event,
+    )
+    weight_thread = threading.Thread(
+        target=weight_monitor.run,
+        daemon=True,
+    )
+
     try:
 
         # Start Firebase communication
@@ -405,10 +505,16 @@ def main():
 
         # Start sensor monitoring
         monitor_thread.start()
+        weight_thread.start()
 
         print("\nSystem running.", flush=True)
         print("Firebase device: mat001", flush=True)
         print("MQ137 monitoring every 5 seconds.", flush=True)
+        print("HX711 weight monitoring active (live weight in Firebase).", flush=True)
+        if TEST_CAT_USER_UID and TEST_CAT_DOC_ID:
+            print("Okja manual test profile updates ENABLED.", flush=True)
+        else:
+            print("Okja profile updates disabled until IDs are configured.", flush=True)
         print("Press Ctrl+C to stop.\n", flush=True)
 
         while not stop_event.wait(1):
@@ -421,6 +527,11 @@ def main():
     finally:
 
         stop_event.set()
+        if weight_thread.is_alive():
+            weight_thread.join(timeout=3)
+        if weight_thread.is_alive():
+            weight_monitor.stop()
+            weight_thread.join(timeout=3)
 
         # Wait for calibration to finish safely
         with calibration_lock:
