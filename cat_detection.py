@@ -260,67 +260,32 @@ def get_camera_prediction(model, frame):
 # BLE IDENTIFICATION
 # ==========================================
 
-def get_ble_prediction(manager):
+def get_ble_prediction(manager, camera_cat):
     """
-    Select the strongest nearby BLE beacon.
+    Check the beacon belonging to the cat
+    identified by the camera.
 
-    Requirements:
-    - Beacon has enough RSSI samples
-    - Latest advertisement is recent
-    - Median RSSI exceeds nearby threshold
-    - Strongest beacon has sufficient separation
-      from the second strongest beacon
+    Other nearby beacons do not affect the result.
+    RSSI strength is not used to select the cat.
     """
 
-    statuses = manager.get_beacon_status()
+    if camera_cat is None:
+        return None, "waiting_for_camera"
 
-    nearby = []
-
-    for mac, data in statuses.items():
-
-        if (
-            data["detected"]
-            and data["average_rssi"] is not None
-            and data["average_rssi"] >= NEAR_THRESHOLD
-            and data["age"] is not None
-            and data["age"] <= MAX_BLE_AGE
-        ):
-
-            nearby.append({
-                "cat": data["cat"],
-                "mac": mac,
-                "rssi": data["average_rssi"],
-                "age": data["age"]
-            })
-
-    # No usable nearby beacon
-    if not nearby:
-        return None, "no_beacon"
-
-    # Sort by strongest filtered RSSI
-    nearby.sort(
-        key=lambda beacon: beacon["rssi"],
-        reverse=True
+    beacon = manager.get_cat_beacon_status(
+        camera_cat,
+        max_age=5.0
     )
 
-    strongest = nearby[0]
+    if not beacon["confirmed"]:
+        return None, "beacon_not_confirmed"
 
-    # Only one beacon qualifies
-    if len(nearby) == 1:
-        return strongest, "single_beacon"
-
-    second_strongest = nearby[1]
-
-    difference = (
-        strongest["rssi"]
-        - second_strongest["rssi"]
-    )
-
-    if difference >= RSSI_MARGIN:
-        return strongest, "strongest_beacon"
-
-    return None, "ambiguous_beacons"
-
+    return {
+        "cat": beacon["cat"],
+        "mac": beacon["mac"],
+        "rssi": beacon["median_rssi"],
+        "age": beacon["age"]
+    }, "camera_beacon_confirmed"
 
 # ==========================================
 # COMPARE CAMERA AND BLE
@@ -598,7 +563,7 @@ async def run_detection(
             # ==================================
 
             beacon, ble_status = (
-                get_ble_prediction(manager)
+                get_ble_prediction(manager, camera_cat)
             )
 
             ble_cat = (

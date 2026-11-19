@@ -48,7 +48,7 @@ MIN_RSSI_SAMPLES = 2
 BEACON_TIMEOUT = 8.0
 
 # Provisional nearby RSSI threshold
-NEAR_THRESHOLD = -70
+NEAR_THRESHOLD = -80
 
 # Maximum stored packets per beacon
 MAX_RSSI_HISTORY = 50
@@ -122,7 +122,8 @@ class BeaconManager:
 
         # Create BLE scanner
         self.scanner = BleakScanner(
-            detection_callback=self._advertisement_callback
+            detection_callback=self._advertisement_callback,
+            bluez={"adapter": "hci0"}
         )
 
     # ======================================
@@ -344,6 +345,53 @@ class BeaconManager:
 
         return result
 
+    # ======================================
+    # CHECK CAMERA-IDENTIFIED CAT'S BEACON
+    # ======================================
+
+    def get_cat_beacon_status(self, cat_name, max_age=5.0):
+        """
+        Check whether the beacon assigned to a
+        camera-identified cat has been detected recently.
+
+        Does not compare RSSI strength against other
+        beacons or require the nearby RSSI threshold.
+        """
+
+        status = self.get_beacon_status()
+
+        for mac, data in status.items():
+
+            if data["cat"].lower() != cat_name.strip().lower():
+                continue
+
+            age = data["age"]
+
+            confirmed = (
+                data["detected"]
+                and age is not None
+                and age <= max_age
+            )
+
+            return {
+                "cat": data["cat"],
+                "mac": mac,
+                "confirmed": confirmed,
+                "rssi": data["rssi"],
+                "median_rssi": data["average_rssi"],
+                "samples": data["samples"],
+                "age": age
+            }
+
+        return {
+            "cat": cat_name,
+            "mac": None,
+            "confirmed": False,
+            "rssi": None,
+            "median_rssi": None,
+            "samples": 0,
+            "age": None
+        }
 
 # ==========================================
 # TERMINAL TEST MODE

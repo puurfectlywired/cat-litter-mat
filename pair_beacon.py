@@ -17,7 +17,7 @@ from led_status import (
 
 PAIRING_FILE = "paired_beacons.json"
 
-PAIRING_RSSI_THRESHOLD = -45
+PAIRING_RSSI_THRESHOLD = -80
 PAIRING_TIMEOUT = 30
 
 
@@ -89,8 +89,11 @@ async def find_nearby_beacon(
             or ""
         )
 
-        # Only accept our RDL2640 beacon tags.
-        if "RDL2640" not in name:
+        # Accept both RDL2640 and BlueCharm BC011 Pro beacons.
+        if not (
+            "RDL2640" in name.upper()
+            or "BCPRO" in name.upper()
+        ):
             return
 
         mac = device.address.upper()

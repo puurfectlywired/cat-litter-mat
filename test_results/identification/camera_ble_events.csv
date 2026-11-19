@@ -15,3 +15,5 @@ timestamp,camera_cat,camera_confidence,ble_cat,ble_mac,ble_rssi,identification_s
 2026-11-12T01:21:23.259362+00:00,Zeusu,0.931,,,,unconfirmed,Zeusu_unconfirmed_2026-11-11_18-21-23_263021.jpg
 2026-11-12T01:22:16.617461+00:00,Kujza,0.673,okja,C4:64:E3:FA:0C:79,-65.0,mismatch,Kujza_mismatch_2026-11-11_18-22-16_617909.jpg
 2026-11-12T01:23:18.614905+00:00,Okja,0.885,okja,C4:64:E3:FA:0C:79,-54.0,matched,Okja_matched_2026-11-11_18-23-18_615719.jpg
+2026-11-14T07:20:18.084676+00:00,Okja,0.94,okja,C4:64:E3:FA:0C:79,-57.0,matched,Okja_matched_2026-11-14_00-20-18_084914.jpg
+2026-11-14T07:20:53.733299+00:00,Kujza,0.803,kujza,18:04:ED:FA:B8:B5,-59.5,matched,Kujza_matched_2026-11-14_00-20-53_736294.jpg
