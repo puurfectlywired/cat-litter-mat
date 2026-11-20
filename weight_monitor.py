@@ -21,8 +21,8 @@ from statistics import median
 # Calibration from the 5 lb (2267.96 g), 30-sample enclosure test.
 DT_PIN = 5
 SCK_PIN = 6
-REF = -279
-ZERO = -424601
+REF = -308
+ZERO = -373387
 # Derive the binary path from ~/cat-litter-mat rather than Path.home():
 # sudo can otherwise change HOME to /root.
 HX711_EXECUTABLE = Path(os.environ.get(
