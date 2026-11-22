@@ -1,4 +1,5 @@
 import time
+import threading
 from gpiozero import LED
 
 
@@ -19,90 +20,109 @@ blue = LED(BLUE_PIN)
 # BASIC LED CONTROL
 # ----------------------------------------
 
-def led_off():
-    """
-    Turn off all LED colours and stop any flashing.
-    """
+_lock = threading.RLock()
+_base = "off"
+_pairing = None
+_timer = None
+_generation = 0
+
+
+def _render():
     red.off()
     green.off()
     blue.off()
+    state = _base if _base == "fault" else (_pairing or _base)
+    if state == "fault":
+        red.blink(on_time=0.5, off_time=0.5, background=True)
+    elif state == "pairing":
+        blue.blink(on_time=0.5, off_time=0.5, background=True)
+    elif state == "blue":
+        blue.on()
+    elif state == "red":
+        red.on()
+    elif state == "green":
+        green.on()
+
+
+def _cancel_timer():
+    global _timer, _generation
+    _generation += 1
+    if _timer is not None:
+        _timer.cancel()
+        _timer = None
+
+
+def led_off():
+    global _base, _pairing
+    with _lock:
+        _cancel_timer()
+        _base = "off"
+        _pairing = None
+        _render()
+
+
+def _set_base(state):
+    global _base
+    with _lock:
+        if _base != state:
+            _base = state
+            _render()
 
 
 def set_red():
-    led_off()
-    red.on()
+    _set_base("red")
 
 
 def set_green():
-    led_off()
-    green.on()
+    _set_base("green")
 
 
 def set_blue():
-    led_off()
-    blue.on()
+    _set_base("blue")
 
-
-# ----------------------------------------
-# SYSTEM STATUS FUNCTIONS
-# ----------------------------------------
 
 def set_normal():
-    """
-    Solid green.
-    System operating normally.
-    """
     set_green()
 
 
 def set_ammonia_alert():
-    """
-    Solid red.
-    Ammonia level is elevated / litter needs attention.
-    """
     set_red()
 
 
+def start_fault():
+    _set_base("fault")
+
+
 def start_bluetooth_pairing():
-    """
-    Flashing blue.
-    Bluetooth pairing / searching for beacon.
+    global _pairing
+    with _lock:
+        _cancel_timer()
+        _pairing = "pairing"
+        _render()
 
-    Runs in the background so the rest of the
-    program can continue operating.
-    """
-    led_off()
 
-    blue.blink(
-        on_time=0.5,
-        off_time=0.5,
-        background=True
-    )
+def end_bluetooth_pairing():
+    global _pairing
+    with _lock:
+        _cancel_timer()
+        _pairing = None
+        _render()
 
 
 def set_bluetooth_connected():
-    """
-    Solid blue.
-    Bluetooth beacon successfully connected.
-    """
-    set_blue()
-
-
-def start_fault():
-    """
-    Flashing red.
-    System fault.
-
-    Runs in the background so the rest of the
-    program can continue operating.
-    """
-    led_off()
-
-    red.blink(
-        on_time=0.5,
-        off_time=0.5,
-        background=True
-    )
+    global _pairing, _timer
+    with _lock:
+        _cancel_timer()
+        _pairing = "blue"
+        _render()
+        generation = _generation
+        def restore():
+            with _lock:
+                if generation == _generation:
+                    end_bluetooth_pairing()
+        _timer = threading.Timer(5, restore)
+        _timer.daemon = True
+        _timer.start()
 
 
 # ----------------------------------------

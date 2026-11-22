@@ -24,6 +24,7 @@ from fan_control import start_fan_control
 from weight_monitor import WeightMonitor
 from firebase_admin import firestore
 from firebase_client import FirestoreLink
+import firebase_beacon_pairing as pairing
 
 
 # ==========================================
@@ -142,6 +143,20 @@ def handle_command(command_ref, data):
     command = data.get("command")
 
     print(f"Firebase command received: {command}", flush=True)
+
+    if command_ref.path == "device_commands/mat001":
+        if stop_event.is_set():
+            pairing.save_if_current(command_ref, data["request_id"], status="failed", response="Device stopping.")
+            return
+        try:
+            pairing.handle_command(command_ref, data)
+        except Exception as exc:
+            print(f"BLE command failed: {exc}", flush=True)
+            pairing.clear_candidate()
+            from led_status import end_bluetooth_pairing
+            end_bluetooth_pairing()
+            pairing.save_if_current(command_ref, data["request_id"], status="failed", response=str(exc))
+        return
 
     if command != "litter_cleaned":
 
@@ -427,7 +442,7 @@ def main():
 
     print("=" * 45)
     print("SMART LITTER MAT")
-    print("MQ137 + HX711 + FIREBASE FIRESTORE")
+    print("MQ137 + HX711 + BLE + FIREBASE FIRESTORE")
     print("=" * 45)
 
     # ==================================
@@ -518,7 +533,7 @@ def main():
         print("Press Ctrl+C to stop.\n", flush=True)
 
         while not stop_event.wait(1):
-            pass
+            pairing.expire_candidate()
 
     except KeyboardInterrupt:
 
@@ -560,6 +575,7 @@ def main():
 
         # Stop Firebase connection
         link.close()
+        pairing.shutdown()
 
         # Turn off LED
         led_off()

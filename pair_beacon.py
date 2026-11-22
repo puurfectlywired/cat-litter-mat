@@ -51,8 +51,10 @@ def save_pairings(pairings):
     Save beacon-to-cat assignments to JSON.
     """
 
-    with open(PAIRING_FILE, "w") as file:
+    temporary = PAIRING_FILE + ".tmp"
+    with open(temporary, "w") as file:
         json.dump(pairings, file, indent=4)
+    os.replace(temporary, PAIRING_FILE)
 
 
 # ============================================================

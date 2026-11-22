@@ -177,7 +177,7 @@ class FirestoreLink:
     # CLAIM PENDING COMMAND
     # ======================================
 
-    def claim(self, ref):
+    def claim(self, ref, pairing=False):
         """
         Claim a pending command in a transaction.
         Prevents simultaneous workers from
@@ -195,6 +195,9 @@ class FirestoreLink:
             data = snapshot.to_dict() or {}
 
             if data.get("status") != "pending":
+                return None
+
+            if pairing and (data.get("command") not in {"scan", "confirm", "unpair", "cancel", "list"} or not isinstance(data.get("request_id"), str) or not data["request_id"].strip()):
                 return None
 
             txn.update(
@@ -386,6 +389,12 @@ class FirestoreLink:
     # ======================================
 
     def check_commands(self):
+
+        # BLE commands use the existing top-level device document.
+        pairing_ref = self.db.collection("device_commands").document(DEVICE_ID)
+        pairing_data = self.claim(pairing_ref, pairing=True)
+        if pairing_data is not None and not self.stopped.is_set():
+            self.command_handler(pairing_ref, pairing_data)
 
         # Calibration commands remain in
         # their existing Firestore location
