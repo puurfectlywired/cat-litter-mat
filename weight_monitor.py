@@ -21,8 +21,8 @@ from statistics import median
 # Calibration from the 5 lb (2267.96 g), 30-sample enclosure test.
 DT_PIN = 5
 SCK_PIN = 6
-REF = -308
-ZERO = -373387
+from config import (REF, ZERO, ON_THRESHOLD_LB, OFF_THRESHOLD_LB,
+                    STABLE_SPREAD_LB, STABLE_WINDOW, RELEASE_SAMPLES)
 # Derive the binary path from ~/cat-litter-mat rather than Path.home():
 # sudo can otherwise change HOME to /root.
 HX711_EXECUTABLE = Path(os.environ.get(
@@ -32,11 +32,6 @@ HX711_EXECUTABLE = Path(os.environ.get(
 GRAMS_PER_POUND = 453.59237
 
 # These are initial prototype thresholds, not validated accuracy settings.
-ON_THRESHOLD_LB = 1.0
-OFF_THRESHOLD_LB = 0.5
-STABLE_SPREAD_LB = 0.5
-STABLE_WINDOW = 7                  # about 2 seconds at the default 10 Hz chip rate
-RELEASE_SAMPLES = 5
 MAX_VALID_LB = 42.0               # reject obviously bad/saturated measurements
 MIN_VALID_LB = -2.0
 PRINT_INTERVAL_SECONDS = 2.0
@@ -52,10 +47,14 @@ GRAMS_LINE = re.compile(
 class WeightMonitor:
     """Runs one HX711 reader process and emits live/stable readings."""
 
-    def __init__(self, on_live, on_stable, stop_event):
+    def __init__(self, on_live, on_stable, stop_event, on_start=None, on_end=None, on_sample=None, on_abort=None):
         self.on_live = on_live       # callback(weight_lb, state)
         self.on_stable = on_stable   # callback(weight_lb) ONCE per placement
         self.stop_event = stop_event
+        self.on_start = on_start or (lambda: None)
+        self.on_end = on_end or (lambda: None)
+        self.on_sample = on_sample or (lambda weight: None)
+        self.on_abort = on_abort or (lambda: None)
         self.process = None
         self._master_fd = None
         self._values = deque(maxlen=STABLE_WINDOW)
@@ -93,9 +92,12 @@ class WeightMonitor:
             return
 
         if weight_lb < OFF_THRESHOLD_LB:
+            self._values.clear()
             self._release_count += 1
             if self._release_count >= RELEASE_SAMPLES:
                 self._values.clear()
+                if self._active:
+                    self.on_end()
                 self._active = False
                 self._recorded = False
                 self._notify(0.0, "empty")
@@ -106,7 +108,9 @@ class WeightMonitor:
             self._notify(max(0.0, weight_lb), "empty")
             return
 
-        self._active = True
+        if not self._active:
+            self._active = True
+            self.on_start()
         self._values.append(weight_lb)
         filtered = median(self._values)
         is_stable = (
@@ -114,11 +118,13 @@ class WeightMonitor:
             and max(self._values) - min(self._values) <= STABLE_SPREAD_LB
         )
 
+        if is_stable:
+            self.on_sample(filtered)
         if is_stable and not self._recorded:
             self._recorded = True
             self._notify(filtered, "stable")
             self.on_stable(filtered)
-        elif self._recorded:
+        elif is_stable:
             self._notify(filtered, "stable")
         else:
             self._notify(filtered, "measuring")
@@ -228,6 +234,7 @@ class WeightMonitor:
             except (OSError, RuntimeError, ValueError) as exc:
                 if not self.stop_event.is_set():
                     print(f"HX711 error: {exc}", flush=True)
+                    self.on_abort()
                     self.on_live(None, "error")
             finally:
                 if slave_fd is not None:

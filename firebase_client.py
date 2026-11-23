@@ -16,20 +16,10 @@ from google.cloud.firestore_v1.base_query import FieldFilter
 # FIREBASE SETTINGS
 # ==========================================
 
-DEVICE_ID = "mat001"
-
-KEY_PATH = (
-    Path.home()
-    / ".config/littermat/firebase-service-account.json"
-)
-
-# Firebase Authentication UID for alert history
-ALERT_USER_UID = "mCqinnMzJtOeR93QqnfbW543Eu42"
-
-SYNC_INTERVAL = 5
-
-# Separate collection for camera + BLE testing
-IDENTIFICATION_COLLECTION = "Identification_logs"
+from config import DEVICE_ID, ACTIVE_USER_UID as ALERT_USER_UID, SYNC_INTERVAL, STORAGE_BUCKET, CATS
+from visit_storage import VisitStorage
+KEY_PATH = Path.home() / ".config/littermat/firebase-service-account.json"
+IDENTIFICATION_COLLECTION = "identification_logs"
 
 
 # ==========================================
@@ -70,6 +60,8 @@ class FirestoreLink:
         self.session = uuid.uuid4().hex
 
         self.db = None
+        self.visits = None
+        self.visit_thread = threading.Thread(target=self.run_visits, daemon=True)
 
     # ======================================
     # QUEUE SENSOR DATA
@@ -131,6 +123,7 @@ class FirestoreLink:
 
     def start(self):
         self.thread.start()
+        self.visit_thread.start()
 
     # ======================================
     # CONNECT
@@ -151,10 +144,12 @@ class FirestoreLink:
             )
 
             app = firebase_admin.initialize_app(
-                credentials.Certificate(str(key))
+                credentials.Certificate(str(key)), {"storageBucket": STORAGE_BUCKET}
             )
 
         self.db = firestore.client(app=app)
+        self.visits = VisitStorage(self.db, app)
+        self.user_ref.collection("devices").document(DEVICE_ID).set({"device_id":DEVICE_ID,"assigned":True},merge=True)
 
         print(
             f"Firebase connected for device {DEVICE_ID}",
@@ -172,6 +167,10 @@ class FirestoreLink:
             f"{IDENTIFICATION_COLLECTION}",
             flush=True,
         )
+
+    @property
+    def user_ref(self):
+        return self.db.collection("users").document(ALERT_USER_UID)
 
     # ======================================
     # CLAIM PENDING COMMAND
@@ -264,6 +263,7 @@ class FirestoreLink:
 
             # Update user-specific ammonia status
             txn.set(user_status_ref, state, merge=True)
+            txn.set(self.user_ref.collection("devices").document(DEVICE_ID), {"device_id":DEVICE_ID,"assigned":True,"online":state.get("status")!="offline","updated_at":firestore.SERVER_TIMESTAMP},merge=True)
 
             # Create one alert when the ammonia
             # status changes to elevated
@@ -351,9 +351,7 @@ class FirestoreLink:
 
             # Reference the new identification document
             document = (
-                self.db.collection(
-                    IDENTIFICATION_COLLECTION
-                )
+                self.user_ref.collection(IDENTIFICATION_COLLECTION)
                 .document(event_id)
             )
 
@@ -390,18 +388,24 @@ class FirestoreLink:
 
     def check_commands(self):
 
-        # BLE commands use the existing top-level device document.
-        pairing_ref = self.db.collection("device_commands").document(DEVICE_ID)
+        # BLE commands use the assigned user mailbox.
+        pairing_ref = self.user_ref.collection("commands").document("ble")
+        # Create the initial mailbox only if it does not exist.
+        if not pairing_ref.get(timeout=5).exists:
+            try:
+                pairing_ref.create({"status":"completed","request_id":"","command":"list"},timeout=5)
+            except Exception:
+                if not pairing_ref.get(timeout=5).exists:
+                    raise
         pairing_data = self.claim(pairing_ref, pairing=True)
         if pairing_data is not None and not self.stopped.is_set():
             self.command_handler(pairing_ref, pairing_data)
 
-        # Calibration commands remain in
-        # their existing Firestore location
+        # Independent user-scoped calibration requests
         commands = (
-            self.db.collection("device_commands")
-            .document(DEVICE_ID)
-            .collection("ammonia_commands")
+            self.user_ref.collection("commands")
+            .document("ammonia")
+            .collection("requests")
         )
 
         query = commands.where(
@@ -461,6 +465,15 @@ class FirestoreLink:
     # FIREBASE BACKGROUND THREAD
     # ======================================
 
+    def run_visits(self):
+        while not self.stopped.is_set():
+            if self.visits is not None:
+                try:
+                    self.visits.sync()
+                except Exception as exc:
+                    print(f"Visit upload/confirmation retry: {exc}",flush=True)
+            self.stopped.wait(1)
+
     def run(self):
 
         while not self.stopped.is_set():
@@ -490,6 +503,8 @@ class FirestoreLink:
         self.stopped.set()
 
         self.thread.join(timeout=30)
+        if self.visit_thread.is_alive():
+            self.visit_thread.join(timeout=15)
 
         # Attempt to send final status,
         # command acknowledgements, and

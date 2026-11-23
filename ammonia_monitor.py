@@ -12,20 +12,10 @@ from adafruit_ads1x15 import ADS1115, AnalogIn, ads1x15
 # SETTINGS
 # ============================================================
 
-# Clean calibration
-CALIBRATION_TIME = 5 * 60       # 5 minutes
-CALIBRATION_INTERVAL = 5        # sample every 5 seconds
-
-# Normal monitoring
-AVERAGE_COUNT = 10
-
-# PROVISIONAL:
-# Our first clean/dirty testing showed roughly a 10% increase.
-# We will update this after more testing.
-DIRTY_PERCENT_INCREASE = 10.0
-
-# Reading must remain elevated for several consecutive checks.
-REQUIRED_HIGH_READINGS = 5
+from config import (CALIBRATION_TIME, CALIBRATION_INTERVAL, AVERAGE_COUNT,
+                    DIRTY_PERCENT_INCREASE, REQUIRED_HIGH_READINGS, ACTIVE_USER_UID)
+import math
+import os
 
 # Saved calibration information
 CALIBRATION_FILE = "mq137_calibration.json"
@@ -93,21 +83,25 @@ def read_mq137():
 # SAVE / LOAD CALIBRATION
 # ============================================================
 
-def save_calibration():
-    """
-    Save clean baseline so it survives program restarts.
-    """
+def save_calibration(baseline=None, latched=None):
+    """Persist the clean baseline and dirty state across restarts."""
 
-    if clean_baseline is None:
+    baseline = clean_baseline if baseline is None else baseline
+    latched = dirty_latched if latched is None else latched
+
+    if baseline is None:
         return
 
     data = {
-        "clean_baseline": clean_baseline,
-        "dirty_percent_increase": DIRTY_PERCENT_INCREASE
+        "clean_baseline": baseline,
+        "dirty_latched": bool(latched),
+        "dirty_percent_increase": DIRTY_PERCENT_INCREASE,
+        "calibration_seconds": CALIBRATION_TIME,
+        "user_uid": ACTIVE_USER_UID
     }
 
     with open(
-        CALIBRATION_FILE,
+        CALIBRATION_FILE + ".tmp",
         "w"
     ) as file:
 
@@ -116,6 +110,7 @@ def save_calibration():
             file,
             indent=4
         )
+    os.replace(CALIBRATION_FILE + ".tmp", CALIBRATION_FILE)
 
 
 def load_calibration():
@@ -125,7 +120,7 @@ def load_calibration():
     Returns True if calibration was found.
     """
 
-    global clean_baseline
+    global clean_baseline, dirty_latched, high_count
 
     try:
 
@@ -136,9 +131,20 @@ def load_calibration():
 
             data = json.load(file)
 
-        clean_baseline = data[
-            "clean_baseline"
-        ]
+        baseline = float(data["clean_baseline"])
+        if (data.get("calibration_seconds") != CALIBRATION_TIME
+                or data.get("user_uid") != ACTIVE_USER_UID
+                or not math.isfinite(baseline) or baseline <= 0):
+            raise ValueError("Calibration missing, invalid or from older settings/account")
+        # Older calibration files do not contain this field.
+        saved_latched = data.get("dirty_latched", False)
+        if not isinstance(saved_latched, bool):
+            raise ValueError("Invalid saved dirty-litter state")
+
+        clean_baseline = baseline
+        dirty_latched = saved_latched
+        high_count = 0
+        samples.clear()
 
         print(
             f"Loaded MQ137 clean baseline: "
@@ -150,7 +156,7 @@ def load_calibration():
     except (
         FileNotFoundError,
         KeyError,
-        json.JSONDecodeError
+        json.JSONDecodeError, ValueError, TypeError
     ):
 
         print(
@@ -164,7 +170,7 @@ def load_calibration():
 # CLEAN CALIBRATION
 # ============================================================
 
-def calibrate_clean():
+def calibrate_clean(stop_event=None):
     """
     Establish a clean-litter baseline.
 
@@ -193,20 +199,22 @@ def calibrate_clean():
 
     readings = []
 
-    start_time = time.time()
+    start_time = time.monotonic()
 
     while (
-        time.time() - start_time
+        time.monotonic() - start_time
         < CALIBRATION_TIME
     ):
 
         voltage = read_mq137()
 
+        if not math.isfinite(voltage) or voltage <= 0:
+            raise ValueError("Invalid MQ137 voltage")
         readings.append(voltage)
 
         remaining = (
             CALIBRATION_TIME
-            - (time.time() - start_time)
+            - (time.monotonic() - start_time)
         )
 
         print(
@@ -214,25 +222,25 @@ def calibrate_clean():
             f"{remaining / 60:.1f} min remaining"
         )
 
-        time.sleep(
-            CALIBRATION_INTERVAL
-        )
+        if stop_event is not None:
+            if stop_event.wait(CALIBRATION_INTERVAL):
+                raise RuntimeError("Calibration cancelled by shutdown")
+        else:
+            time.sleep(CALIBRATION_INTERVAL)
 
 
-    # Average the clean-litter readings.
-    clean_baseline = (
-        sum(readings)
-        / len(readings)
-    )
+    # Calculate the new baseline, but do not clear the old
+    # dirty state until the successful result is saved.
+    new_baseline = sum(readings) / len(readings)
 
-    # Cleaning/recalibration resets
-    # the previous dirty condition.
+    # Save atomically. If this fails, the previous in-memory
+    # baseline and dirty state are left unchanged.
+    save_calibration(baseline=new_baseline, latched=False)
+
+    clean_baseline = new_baseline
     dirty_latched = False
     high_count = 0
-
     samples.clear()
-
-    save_calibration()
 
     print()
     print("Calibration complete.")
@@ -309,6 +317,8 @@ def get_status():
 
     voltage = read_mq137()
 
+    if not math.isfinite(voltage) or voltage <= 0:
+        raise ValueError("Invalid MQ137 voltage")
     samples.append(voltage)
 
     average = (
@@ -335,26 +345,23 @@ def get_status():
     # ----------------------------------------
 
     if not dirty_latched:
-
-        if (
-            percent_increase
-            >= DIRTY_PERCENT_INCREASE
-        ):
-
+        if percent_increase >= DIRTY_PERCENT_INCREASE:
             high_count += 1
-
         else:
-
             high_count = 0
 
-
-        if (
-            high_count
-            >= REQUIRED_HIGH_READINGS
-        ):
-
+        if high_count >= REQUIRED_HIGH_READINGS:
+            # Latch once and save immediately so a Pi restart
+            # does not automatically clear the cleaning warning.
             dirty_latched = True
+            save_calibration()
+            print(
+                "MQ137: Litter needs cleaning; warning latched "
+                "until successful clean calibration.",
+                flush=True,
+            )
 
+    # Do not reset dirty_latched when voltage falls.
 
     # ----------------------------------------
     # STATUS

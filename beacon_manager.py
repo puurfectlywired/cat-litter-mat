@@ -37,20 +37,8 @@ PAIRING_FILE = PROJECT_DIR / "paired_beacons.json"
 
 # Keep RSSI readings received during the
 # most recent 12 seconds
-RSSI_WINDOW_SECONDS = 12.0
+from config import RSSI_WINDOW_SECONDS, MIN_RSSI_SAMPLES, BEACON_TIMEOUT, NEAR_THRESHOLD
 
-# Require at least two recent advertisements
-# before accepting a beacon as detected
-MIN_RSSI_SAMPLES = 2
-
-# A beacon must have been heard within
-# the last 8 seconds
-BEACON_TIMEOUT = 8.0
-
-# Provisional nearby RSSI threshold
-NEAR_THRESHOLD = -80
-
-# Maximum stored packets per beacon
 MAX_RSSI_HISTORY = 50
 
 
@@ -125,6 +113,15 @@ class BeaconManager:
             detection_callback=self._advertisement_callback,
             bluez={"adapter": "hci0"}
         )
+
+    def refresh_pairings(self):
+        updated = {mac.upper(): cat for mac, cat in load_pairings().items()}
+        if updated == self.pairings:
+            return
+        self.pairings = updated
+        self.rssi_history = {mac: deque(maxlen=MAX_RSSI_HISTORY) for mac in updated}
+        self.latest_rssi = {mac: None for mac in updated}
+        self.last_seen = {mac: 0.0 for mac in updated}
 
     # ======================================
     # REMOVE OLD RSSI READINGS

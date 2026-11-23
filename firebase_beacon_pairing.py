@@ -4,6 +4,7 @@ import threading
 import time
 
 from firebase_admin import firestore
+from config import CATS, ACTIVE_USER_UID, DEVICE_ID
 
 from led_status import start_bluetooth_pairing, set_bluetooth_connected, end_bluetooth_pairing
 
@@ -20,6 +21,8 @@ CANDIDATE_TIMEOUT = 300
 
 
 scan_active = threading.Event()
+monitor_scan_idle = threading.Event()
+monitor_scan_idle.set()
 scan_cancelled = threading.Event()
 state_lock = threading.Lock()
 pending_beacon = None
@@ -42,6 +45,21 @@ def save_if_current(ref, request_id, **fields):
         ):
             return False
 
+        # Mirror persisted local pairing assignments to the correct named profiles.
+        if fields.get("status") in ("paired", "unpaired"):
+            pairs = load_pairings()
+            profiles = []
+            for cat in CATS:
+                cat_ref = ref._client.collection("users").document(ACTIVE_USER_UID).collection("cats").document(cat)
+                profile = cat_ref.get(transaction=txn)
+                if profile.exists:
+                    profiles.append((cat,cat_ref,profile.to_dict() or {}))
+            for cat, cat_ref, old in profiles:
+                mac = next((m for m,c in pairs.items() if str(c).casefold()==cat.casefold()),None)
+                if mac and (old.get("ble_mac")!=mac or old.get("ble_status")!="paired"):
+                    txn.update(cat_ref,{"ble_mac":mac,"ble_status":"paired","ble_device_id":DEVICE_ID,"ble_paired_at":firestore.SERVER_TIMESTAMP})
+                elif not mac and old.get("ble_status")!="unpaired":
+                    txn.update(cat_ref,{"ble_mac":firestore.DELETE_FIELD,"ble_device_id":firestore.DELETE_FIELD,"ble_paired_at":firestore.DELETE_FIELD,"ble_status":"unpaired"})
         txn.update(
             ref,
             {
@@ -67,6 +85,8 @@ def scan_worker(ref, request_id):
     global pending_beacon, pending_time
 
     try:
+        if not monitor_scan_idle.wait(timeout=10):
+            raise RuntimeError("Identification scanner did not pause; retry pairing.")
         beacon = asyncio.run(
             find_nearby_beacon(
                 timeout=PAIRING_SCAN_TIMEOUT,
@@ -146,6 +166,16 @@ def handle_command(ref, data):
     global scan_thread
     request_id = data["request_id"]
     command = data.get("command")
+    if command in {"confirm", "unpair"}:
+        cat = next((c for c in CATS if c.casefold()==str(data.get("cat", "")).strip().casefold()),None)
+        if cat is None or data.get("cat_id") not in (None, cat):
+            save_if_current(ref,request_id,status="failed",response="Select a supported name-based cat profile.")
+            return
+        profile = ref._client.collection("users").document(ACTIVE_USER_UID).collection("cats").document(cat)
+        if not profile.get(timeout=5).exists:
+            save_if_current(ref,request_id,status="failed",response="Cat profile does not exist.")
+            return
+        data = {**data,"cat":cat,"cat_id":cat}
 
     print(
         f"Command received: {command} [{request_id}]",

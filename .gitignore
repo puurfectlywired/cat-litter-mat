@@ -22,3 +22,6 @@ mq137_calibration.json
 
 # Raspberry Pi GPIO temporary files
 .lgd-nfy*
+
+# Private runtime captures and queued visits
+runtime_visits/

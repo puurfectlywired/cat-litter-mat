@@ -3,6 +3,7 @@
 
 import os
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from ammonia_monitor import (
     get_status,
     calibrate_clean,
     CALIBRATION_TIME,
+    is_dirty,
 )
 
 from led_status import (
@@ -22,21 +24,20 @@ from led_status import (
 
 from fan_control import start_fan_control
 from weight_monitor import WeightMonitor
-from firebase_admin import firestore
 from firebase_client import FirestoreLink
 import firebase_beacon_pairing as pairing
+from config import ACTIVE_USER_UID, AMMONIA_WARMUP_SECONDS, SYNC_INTERVAL, DIRTY_PERCENT_INCREASE
+from visit_tracker import VisitTracker
+from visit_camera import camera_worker
 
 
 # ==========================================
 # SETTINGS
 # ==========================================
 
-MONITOR_INTERVAL = 5
+MONITOR_INTERVAL = SYNC_INTERVAL
 
-# Optional manual Okja testing. Configure BOTH only when testing Okja;
-# leave unset when other cats may use the mat.
-TEST_CAT_USER_UID = os.environ.get("LITTERMAT_TEST_USER_UID", "").strip()
-TEST_CAT_DOC_ID = os.environ.get("LITTERMAT_TEST_CAT_ID", "").strip()
+boot_time = time.monotonic()
 
 # Thread synchronization
 sensor_lock = threading.Lock()
@@ -74,9 +75,17 @@ def run_calibration(command_ref):
     print("\nStarting MQ137 calibration...", flush=True)
 
     try:
-        # Prevent sensor readings during calibration
+        remaining = max(0, AMMONIA_WARMUP_SECONDS - (time.monotonic() - boot_time))
+        if remaining:
+            link.publish(status="warming_up", calibration_status="warming_up",
+                         warmup_remaining_seconds=round(remaining),
+                         message="MQ137 warming up before clean calibration.")
+            if stop_event.wait(remaining):
+                raise RuntimeError("Shutdown during warmup")
+        link.publish(status="calibrating", calibration_status="in_progress",
+                     calibration_started_at=now(), warmup_remaining_seconds=0)
         with sensor_lock:
-            baseline = calibrate_clean()
+            baseline = calibrate_clean(stop_event)
 
         calibrated.set()
 
@@ -105,17 +114,22 @@ def run_calibration(command_ref):
 
     except Exception as exc:
 
-        calibrated.clear()
-
+        # A failed calibration must not discard a previously valid
+        # baseline or clear the saved dirty-litter warning.
         print(f"Calibration failed: {exc}", flush=True)
 
         start_fault()
 
+        warning_active = is_dirty()
         link.publish(
-            status="error",
+            status="elevated" if warning_active else "error",
             calibration_status="error",
-            alert_active=False,
-            message="Calibration failed. Check Raspberry Pi logs.",
+            alert_active=warning_active,
+            message=(
+                "Calibration failed. Litter still needs cleaning."
+                if warning_active
+                else "Calibration failed. Check Raspberry Pi logs."
+            ),
         )
 
         link.command_result(
@@ -144,7 +158,7 @@ def handle_command(command_ref, data):
 
     print(f"Firebase command received: {command}", flush=True)
 
-    if command_ref.path == "device_commands/mat001":
+    if command_ref.path == f"users/{ACTIVE_USER_UID}/commands/ble":
         if stop_event.is_set():
             pairing.save_if_current(command_ref, data["request_id"], status="failed", response="Device stopping.")
             return
@@ -158,7 +172,7 @@ def handle_command(command_ref, data):
             pairing.save_if_current(command_ref, data["request_id"], status="failed", response=str(exc))
         return
 
-    if command != "litter_cleaned":
+    if command not in {"litter_cleaned", "initial_calibration", "recalibrate"}:
 
         link.command_result(
             command_ref,
@@ -192,10 +206,12 @@ def handle_command(command_ref, data):
             link.publish(
                 status="calibrating",
                 calibration_status="in_progress",
-                calibration_started_at=now(),
+                calibration_started_at=None,
                 calibration_duration_seconds=CALIBRATION_TIME,
+                warmup_remaining_seconds=max(0, round(AMMONIA_WARMUP_SECONDS - (time.monotonic() - boot_time))),
                 calibration_completed_at=None,
-                alert_active=False,
+                # Keep the existing warning during recalibration.
+                alert_active=is_dirty(),
                 voltage=None,
                 average=None,
                 percent_increase=None,
@@ -207,7 +223,8 @@ def handle_command(command_ref, data):
         link.command_result(
             command_ref,
             status="in_progress",
-            response="MQ137 calibration started.",
+            calibration_duration_seconds=CALIBRATION_TIME,
+            response="MQ137 calibration requested. Warmup may be required.",
         )
 
         # Run calibration without blocking Firestore
@@ -240,6 +257,10 @@ def monitor_ammonia():
         if calibration_active.is_set():
 
             previous_status = None
+            stop_event.wait(MONITOR_INTERVAL)
+            continue
+
+        if time.monotonic() - boot_time < AMMONIA_WARMUP_SECONDS:
             stop_event.wait(MONITOR_INTERVAL)
             continue
 
@@ -331,11 +352,17 @@ def monitor_ammonia():
             print("LED Status: FLASHING RED - Sensor error", flush=True)
             link.publish(
                 status="error",
+                # Sensor errors must not silently clear a cleaning warning.
+                alert_active=is_dirty(),
                 voltage=None,
                 average=None,
                 reading_at=None,
                 sensor_status=None,
-                message="MQ137 sensor error. Check Raspberry Pi logs.",
+                message=(
+                    "MQ137 sensor error. Litter still needs cleaning."
+                    if is_dirty()
+                    else "MQ137 sensor error. Check Raspberry Pi logs."
+                ),
             )
 
         stop_event.wait(MONITOR_INTERVAL)
@@ -348,7 +375,7 @@ def monitor_ammonia():
 # ==========================================
 
 def publish_live_weight(weight_lb, state):
-    """Publish live weight to device_status/mat001; no visit is created."""
+    """Publish live weight; no visit is created here."""
     link.publish(
         weight_lb=round(weight_lb, 2) if weight_lb is not None else None,
         weight_state=state,
@@ -357,76 +384,8 @@ def publish_live_weight(weight_lb, state):
     )
 
 
-def save_test_cat_weight(weight_lb):
-    """Save ONE stable reading per placement to Okja's existing weight history.
-
-    Requires explicit test user/cat IDs in environment variables. Does not
-    create a litter-box visit or modify the profile's manually entered weight.
-    """
-    weight_lb = round(weight_lb, 2)
-    link.publish(
-        weight_last_stable_lb=weight_lb,
-        weight_last_stable_at=now(),
-    )
-
-    if not (TEST_CAT_USER_UID and TEST_CAT_DOC_ID):
-        print("HX711: stable reading; Okja history upload DISABLED.", flush=True)
-        return
-
-    def upload():
-        # The Firestore connection may still be starting when the cat steps on.
-        for _ in range(6):
-            if stop_event.is_set():
-                return
-            db = link.db
-            if db is not None:
-                try:
-                    cat_ref = (
-                        db.collection("users").document(TEST_CAT_USER_UID)
-                        .collection("cats").document(TEST_CAT_DOC_ID)
-                    )
-                    snapshot = cat_ref.get(timeout=10)
-                    if not snapshot.exists:
-                        print("HX711: cat profile missing; no measurement saved.", flush=True)
-                        return
-
-                    cat_name = (snapshot.to_dict() or {}).get("name", "")
-                    if str(cat_name).strip().casefold() != "okja":
-                        print("HX711: target document is not Okja; no measurement saved.", flush=True)
-                        return
-
-                    # Match the app's existing weight_measurements schema:
-                    #   weight: number (pounds)
-                    #   timestamp: Firestore Timestamp
-                    # Also keep a separate latest reading; do NOT overwrite the
-                    # cat profile's 'weight' field used as an ID reference.
-                    measurement_ref = (
-                        cat_ref.collection("weight_measurements").document()
-                    )
-                    batch = db.batch()
-                    batch.set(measurement_ref, {
-                        "weight": weight_lb,
-                        "timestamp": firestore.SERVER_TIMESTAMP,
-                    })
-                    batch.update(cat_ref, {
-                        "last_measured_weight_lb": weight_lb,
-                        "weight_measured_at": firestore.SERVER_TIMESTAMP,
-                        "measurement_source": "manual_test",
-                    })
-                    batch.commit(timeout=10)
-                    print(
-                        f"Firebase: Okja weight history saved: {weight_lb:.2f} lb "
-                        f"(document {measurement_ref.id}).",
-                        flush=True,
-                    )
-                except Exception as exc:
-                    print(f"Firebase: Okja weight save failed: {exc}", flush=True)
-                return
-            if stop_event.wait(2):
-                return
-        print("Firebase: connection unavailable; no Okja weight saved.", flush=True)
-
-    threading.Thread(target=upload, daemon=True).start()
+def publish_stable_weight(weight_lb):
+    link.publish(weight_last_stable_lb=round(weight_lb, 2), weight_last_stable_at=now())
 
 
 # ==========================================
@@ -455,7 +414,11 @@ def main():
 
         print("Saved MQ137 calibration loaded.", flush=True)
 
-        initial_status = "checking"
+        # The warning state was restored by load_calibration().
+        if is_dirty():
+            print("MQ137: Saved dirty-litter warning restored.", flush=True)
+
+        initial_status = "elevated" if is_dirty() else "checking"
         calibration_status = "complete"
 
     else:
@@ -472,11 +435,15 @@ def main():
     # FIREBASE
     # ==================================
 
+    tracker = VisitTracker()
     link = FirestoreLink(handle_command)
 
     link.publish(
         status=initial_status,
         calibration_status=calibration_status,
+        calibration_duration_seconds=CALIBRATION_TIME,
+        calibration_started_at=None,
+        alert_threshold_percent=DIRTY_PERCENT_INCREASE,
         voltage=None,
         average=None,
         baseline=None,
@@ -484,8 +451,12 @@ def main():
         percent_increase=None,
         sensor_status=None,
         reading_at=None,
-        alert_active=False,
-        message="Smart Litter Mat starting.",
+        alert_active=is_dirty(),
+        message=(
+            "Litter needs cleaning. MQ137 is starting."
+            if is_dirty()
+            else "Smart Litter Mat starting."
+        ),
     )
 
     # ==================================
@@ -505,13 +476,17 @@ def main():
 
     weight_monitor = WeightMonitor(
         on_live=publish_live_weight,
-        on_stable=save_test_cat_weight,
+        on_stable=publish_stable_weight,
         stop_event=stop_event,
+        on_start=tracker.start, on_end=tracker.end,
+        on_sample=tracker.sample, on_abort=tracker.abort,
     )
     weight_thread = threading.Thread(
         target=weight_monitor.run,
         daemon=True,
     )
+
+    camera_thread = threading.Thread(target=camera_worker, args=(tracker,stop_event), daemon=True)
 
     try:
 
@@ -521,15 +496,13 @@ def main():
         # Start sensor monitoring
         monitor_thread.start()
         weight_thread.start()
+        camera_thread.start()
 
         print("\nSystem running.", flush=True)
         print("Firebase device: mat001", flush=True)
         print("MQ137 monitoring every 5 seconds.", flush=True)
         print("HX711 weight monitoring active (live weight in Firebase).", flush=True)
-        if TEST_CAT_USER_UID and TEST_CAT_DOC_ID:
-            print("Okja manual test profile updates ENABLED.", flush=True)
-        else:
-            print("Okja profile updates disabled until IDs are configured.", flush=True)
+        print("Visit identification active for Okja, Kujza and Zeusu.", flush=True)
         print("Press Ctrl+C to stop.\n", flush=True)
 
         while not stop_event.wait(1):
@@ -547,6 +520,10 @@ def main():
         if weight_thread.is_alive():
             weight_monitor.stop()
             weight_thread.join(timeout=3)
+
+        if camera_thread.is_alive():
+            camera_thread.join(timeout=15)
+        tracker.abort()
 
         # Wait for calibration to finish safely
         with calibration_lock:
@@ -569,8 +546,13 @@ def main():
         # Publish offline status
         link.publish(
             status="offline",
-            alert_active=False,
-            message="Smart Litter Mat stopped.",
+            # Keep the saved cleaning warning even while the Pi is offline.
+            alert_active=is_dirty(),
+            message=(
+                "Smart Litter Mat stopped. Litter still needs cleaning."
+                if is_dirty()
+                else "Smart Litter Mat stopped."
+            ),
         )
 
         # Stop Firebase connection
