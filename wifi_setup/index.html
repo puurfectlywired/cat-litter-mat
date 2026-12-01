@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5ecea">
+  <title>PUUR | Wi-Fi Setup</title>
+  <style>
+    :root { color-scheme: light; --bg:#f5ecea; --pink:#bd7896; --rose:#804c67; --text:#3f3340; --line:#e7d4de; }
+    * {box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;line-height:1.5}
+    .page{max-width:490px;margin:0 auto;padding:34px 18px 50px}
+    .brand{text-align:center;margin-bottom:26px}.brand .paw{font-size:44px;line-height:1}.brand h1{color:var(--rose);font-size:29px;margin:8px 0 4px;letter-spacing:.02em}.brand p{margin:0;color:#826c79;font-size:14px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 8px 32px #634b5810}
+    h2{font-size:20px;margin:0 0 6px}.intro{font-size:14px;color:#75646e;margin:0 0 22px}.step{display:flex;gap:10px;align-items:center;font-size:13px;color:#896779;margin-bottom:18px}.circle{width:25px;height:25px;border-radius:50%;background:#f2dbe6;display:grid;place-items:center;color:#81445f;font-weight:700}
+    label{display:block;margin:17px 0 7px;font-size:14px;font-weight:650}.hint{font-size:12px;color:#80717d;margin-top:6px}
+    select,input{border:1px solid #d7c9d2;border-radius:11px;padding:13px 12px;width:100%;background:#fff;color:var(--text);font:inherit;font-size:16px}
+    input:focus,select:focus{outline:2px solid #cd9ab4;outline-offset:1px}.pwd{display:flex;gap:8px}.pwd input{flex:1;min-width:0}.secondary{color:var(--rose);background:#f9f0f4;border:1px solid #e8ceda;border-radius:10px;padding:0 12px;font:inherit;cursor:pointer}
+    .connect{border:0;border-radius:12px;background:var(--pink);color:white;font-size:16px;font-weight:700;width:100%;padding:14px;margin-top:23px;cursor:pointer}.connect:disabled{opacity:.6;cursor:wait}
+    .alert{display:none;border-radius:13px;padding:13px;margin-top:18px;font-size:14px;white-space:pre-wrap}.alert.on{display:block}.alert.info{background:#f4eaf0;color:#67445b}.alert.error{background:#fff0ee;color:#8e3939}.alert.ok{background:#e7f5e9;color:#2e7044}
+    .notice{font-size:13px;color:#6f6170;background:#fff8fb;border-radius:12px;padding:13px;margin-top:17px;border:1px solid #f1dce7}
+    .footer{text-align:center;font-size:12px;color:#8c7884;margin-top:22px}
+  </style>
+</head>
+<body><main class="page">
+  <header class="brand"><div class="paw">🐾</div><h1>PUUR Wi-Fi Setup</h1><p>Smart Health Tracking Litter Mat</p></header>
+  <section class="card">
+    <div class="step"><span class="circle">1</span> Connect your mat to home Wi-Fi</div>
+    <h2>Choose your home network</h2>
+    <p class="intro">Your phone is connected to the litter mat. Choose your usual home Wi-Fi so the mat can send updates to PUUR.</p>
+    <form id="wifi-form">
+      <label for="network">Available networks</label>
+      <select id="network"><option value="">Loading nearby networks...</option><option value="__other__">Enter network name manually</option></select>
+      <label for="ssid">Wi-Fi network name (SSID)</label>
+      <input id="ssid" required maxlength="64" autocomplete="off" placeholder="e.g. My Home Wi-Fi">
+      <p class="hint">If the list is empty, type your network's name here. Some devices cannot scan while their hotspot is running.</p>
+      <label for="password">Wi-Fi password</label>
+      <div class="pwd"><input type="password" id="password" required minlength="8" maxlength="63" autocomplete="off" placeholder="Enter your home Wi-Fi password"><button class="secondary" type="button" id="toggle">Show</button></div>
+      <button class="connect" type="submit" id="connect">Connect litter mat</button>
+    </form>
+    <div class="alert" id="status" role="status" aria-live="polite"></div>
+    <p class="notice"><strong>Connected without internet?</strong> That's normal for the PUUR setup hotspot. After you tap Connect, the hotspot will disappear while the litter mat joins your home Wi-Fi. Your phone can then return to its usual network.</p>
+  </section>
+  <div class="footer">PUURFECTLY WIRED · Capstone prototype</div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  let connecting = false;
+  function message(text, style='info') { $('status').textContent=text; $('status').className='alert on '+style; }
+  async function loadNetworks(){
+    try {
+      const response=await fetch('/api/networks', {cache:'no-store'});
+      if (!response.ok) throw Error('scan');
+      const data=await response.json();
+      $('network').replaceChildren(new Option('Select a network or enter one below', ''));
+      for (const name of data.networks) $('network').add(new Option(name,name));
+      $('network').add(new Option('Enter network name manually', '__other__'));
+    } catch(e) { $('network').replaceChildren(new Option('Type network name below', '__other__')); }
+  }
+  $('network').addEventListener('change', () => {
+    if ($('network').value && $('network').value !== '__other__') $('ssid').value=$('network').value;
+    else $('ssid').value='';
+  });
+  $('toggle').addEventListener('click', () => {
+    const visible=$('password').type==='text';
+    $('password').type=visible?'password':'text';
+    $('toggle').textContent=visible?'Show':'Hide';
+  });
+  async function poll() {
+    if (!connecting) return;
+    try {
+      const resp=await fetch('/api/status',{cache:'no-store'});
+      if (!resp.ok) throw Error('offline');
+      const data=await resp.json();
+      if(data.phase==='failed') {connecting=false;$('connect').disabled=false;message(data.message,'error');return;}
+      if(data.phase==='connected') {connecting=false;message(data.message,'ok');return;}
+      if(data.phase==='connecting') message('Connecting to '+data.network+'... Your phone may lose its connection to PUUR-Mat-Setup.','info');
+    } catch (e) {
+      message('The PUUR hotspot may have switched off. This usually means the mat is attempting to join your home Wi-Fi. Rejoin your normal Wi-Fi and check PUUR. If the setup hotspot reappears, reconnect here and check the status.','info');
+    }
+    if(connecting) setTimeout(poll, 2500);
+  }
+  $('wifi-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if(connecting) return;
+    const ssid=$('ssid').value;
+    const password=$('password').value;
+    if(!ssid) return message('Enter your home Wi-Fi network name.','error');
+    $('connect').disabled=true;
+    try {
+      const response=await fetch('/api/connect', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ssid,password})});
+      const data=await response.json();
+      if(!response.ok) throw Error(data.error || 'Unable to start setup.');
+      $('password').value='';
+      connecting=true;
+      message('Connection request received. The mat is switching to '+ssid+'. Stay near your litter mat.','info');
+      setTimeout(poll, 1400);
+    } catch(err) { $('connect').disabled=false; message(err.message,'error'); }
+  });
+  loadNetworks();
+  fetch('/api/status',{cache:'no-store'}).then(r=>r.json()).then(s=>{
+    if(s.phase==='failed') message(s.message,'error');
+    if(s.phase==='connected') message(s.message,'ok');
+  }).catch(()=>{});
+</script>
+</body></html>

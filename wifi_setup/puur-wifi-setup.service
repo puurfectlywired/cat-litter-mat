@@ -1,0 +1,18 @@
+[Unit]
+Description=PUUR Litter Mat Wi-Fi Setup (hotspot provisioning)
+Wants=NetworkManager.service
+After=NetworkManager.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/catslife/cat-litter-mat/wifi_setup
+ExecStart=/usr/bin/python3 /home/catslife/cat-litter-mat/wifi_setup/server.py
+Restart=always
+RestartSec=4
+NoNewPrivileges=true
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

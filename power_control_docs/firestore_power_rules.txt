@@ -1,0 +1,15 @@
+// Add inside the existing service cloud.firestore match /databases/{database}/documents
+// block, alongside the BLE and ammonia command matches. Do not replace other rules.
+// Uses the project's existing isOwner(userId) and isPairingUser() helpers.
+match /users/{userId}/commands/power/requests/{requestId} {
+  allow read: if isOwner(userId) && isPairingUser();
+  allow create: if isOwner(userId)
+    && isPairingUser()
+    && request.resource.data.keys().hasOnly(["command", "status", "created_at"])
+    && request.resource.data.keys().hasAll(["command", "status", "created_at"])
+    && request.resource.data.command == "shutdown"
+    && request.resource.data.status == "pending"
+    && request.resource.data.created_at == request.time;
+  // Result fields/status are only written by Raspberry Pi Admin SDK.
+  allow update, delete: if false;
+}

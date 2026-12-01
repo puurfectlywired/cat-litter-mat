@@ -1,0 +1,9 @@
+timestamp,trial,actual_cat,predicted_cat,confidence_percent,result,image_file
+2026-11-26T10:29:04,1,Okja,Kujza,92.8,FAIL,Okja_trial01_Kujza_FAIL_2026-11-26_10-29-04_543510.jpg
+2026-11-26T10:29:28,2,Okja,Okja,74.3,PASS,Okja_trial02_Okja_PASS_2026-11-26_10-29-28_896073.jpg
+2026-11-26T10:29:42,3,Okja,Okja,87.8,PASS,Okja_trial03_Okja_PASS_2026-11-26_10-29-42_737088.jpg
+2026-11-26T10:29:54,4,Okja,Okja,80.5,PASS,Okja_trial04_Okja_PASS_2026-11-26_10-29-54_339544.jpg
+2026-11-26T10:30:05,5,Okja,Kujza,86.5,FAIL,Okja_trial05_Kujza_FAIL_2026-11-26_10-30-05_855575.jpg
+2026-11-26T10:30:21,6,Okja,Okja,86.8,PASS,Okja_trial06_Okja_PASS_2026-11-26_10-30-21_003582.jpg
+2026-11-26T10:30:31,7,Okja,Okja,88.8,PASS,Okja_trial07_Okja_PASS_2026-11-26_10-30-31_851648.jpg
+2026-11-26T10:30:41,8,Okja,Kujza,86.9,FAIL,Okja_trial08_Kujza_FAIL_2026-11-26_10-30-41_472804.jpg

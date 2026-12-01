@@ -1,0 +1,5 @@
+timestamp,trial,actual_cat,predicted_cat,confidence_percent,result,image_file
+2026-11-29T16:29:39,1,Okja,Zeusu,46.2,FAIL,Okja_trial01_Zeusu_FAIL_2026-11-29_16-29-39_421382.jpg
+2026-11-29T16:29:59,2,Okja,Kujza,91.4,FAIL,Okja_trial02_Kujza_FAIL_2026-11-29_16-29-59_708242.jpg
+2026-11-29T16:30:15,3,Okja,Okja,89.7,PASS,Okja_trial03_Okja_PASS_2026-11-29_16-30-15_868582.jpg
+2026-11-29T16:30:27,4,Okja,Kujza,90.0,FAIL,Okja_trial04_Kujza_FAIL_2026-11-29_16-30-27_019223.jpg

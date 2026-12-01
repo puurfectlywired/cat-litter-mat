@@ -2,6 +2,7 @@
 """Smart Litter Mat - MQ137 monitoring with Firebase Firestore."""
 
 import os
+import signal
 import threading
 import time
 from datetime import datetime, timezone
@@ -389,12 +390,26 @@ def publish_stable_weight(weight_lb):
 
 
 # ==========================================
+# GRACEFUL SYSTEM SHUTDOWN
+# ==========================================
+
+def handle_shutdown_signal(signum, frame):
+    """Ask the main loop to exit so its existing finally block runs."""
+    print("\nShutdown requested. Stopping Smart Litter Mat safely...", flush=True)
+    stop_event.set()
+
+
+# ==========================================
 # MAIN PROGRAM
 # ==========================================
 
 def main():
 
     global link
+
+    # systemd sends SIGTERM when the service or Pi shuts down.
+    # Keep Ctrl+C handling unchanged for manual testing.
+    signal.signal(signal.SIGTERM, handle_shutdown_signal)
 
     # Use project directory for calibration files
     os.chdir(Path(__file__).resolve().parent)

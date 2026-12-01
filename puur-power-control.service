@@ -1,0 +1,19 @@
+[Unit]
+Description=PUUR Smart Litter Mat Safe Power Control
+Wants=NetworkManager.service
+After=NetworkManager.service
+
+[Service]
+Type=simple
+User=catslife
+WorkingDirectory=/home/catslife/cat-litter-mat
+Environment=PYTHONUNBUFFERED=1
+# Safety: change to 0 only when ready for a real shutdown test.
+Environment=PUUR_POWER_DRY_RUN=1
+ExecStart=/home/catslife/yolo-cat-env/bin/python3 /home/catslife/cat-litter-mat/power_control.py
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,19 @@
+[Unit]
+Description=PUUR Smart Litter Mat
+Wants=NetworkManager.service
+After=NetworkManager.service
+
+[Service]
+Type=simple
+User=catslife
+WorkingDirectory=/home/catslife/cat-litter-mat
+Environment=PYTHONUNBUFFERED=1
+
+ExecStart=/bin/bash /home/catslife/cat-litter-mat/start_mat.sh
+
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target
