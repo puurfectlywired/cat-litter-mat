@@ -4,7 +4,7 @@ from pathlib import Path
 DEVICE_ID = 'mat001'
 # Single demonstration account: never accept a UID from an app command.
 ACTIVE_USER_UID = os.environ.get('LITTERMAT_USER_UID', os.environ.get('LITTERMAT_ALERT_USER_UID', 'mCqinnMzJtOeR93QqnfbW543Eu42')).strip()
-CATS = ('Okja', 'Kujza', 'Zeusu')
+CATS = ('Okja', 'Kujza', 'Zeusu','Symposium Test')
 STORAGE_BUCKET = 'smartlittermat.firebasestorage.app'
 SYNC_INTERVAL = 5
 ENABLE_LOAD_CELLS = True

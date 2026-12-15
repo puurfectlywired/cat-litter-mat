@@ -62,6 +62,10 @@ class FirestoreLink:
         self.db = None
         self.visits = None
         self.visit_thread = threading.Thread(target=self.run_visits, daemon=True)
+        self.confirmation_thread = threading.Thread(
+            target=self.run_confirmations,
+            daemon=True,
+        )
 
     # ======================================
     # QUEUE SENSOR DATA
@@ -124,6 +128,7 @@ class FirestoreLink:
     def start(self):
         self.thread.start()
         self.visit_thread.start()
+        self.confirmation_thread.start()
 
     # ======================================
     # CONNECT
@@ -466,13 +471,24 @@ class FirestoreLink:
     # ======================================
 
     def run_visits(self):
+        # Upload completed visits independently from confirmation queries.
         while not self.stopped.is_set():
             if self.visits is not None:
                 try:
-                    self.visits.sync()
+                    self.visits.upload_pending()
                 except Exception as exc:
-                    print(f"Visit upload/confirmation retry: {exc}",flush=True)
+                    print(f"Visit upload retry: {exc}", flush=True)
             self.stopped.wait(1)
+
+    def run_confirmations(self):
+        # A slow Firestore query must not delay new visit uploads.
+        while not self.stopped.is_set():
+            if self.visits is not None:
+                try:
+                    self.visits.sync_confirmations()
+                except Exception as exc:
+                    print(f"Visit confirmation retry: {exc}", flush=True)
+            self.stopped.wait(2)
 
     def run(self):
 
@@ -505,6 +521,8 @@ class FirestoreLink:
         self.thread.join(timeout=30)
         if self.visit_thread.is_alive():
             self.visit_thread.join(timeout=15)
+        if self.confirmation_thread.is_alive():
+            self.confirmation_thread.join(timeout=15)
 
         # Attempt to send final status,
         # command acknowledgements, and
