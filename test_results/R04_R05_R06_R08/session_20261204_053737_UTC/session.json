@@ -1,0 +1,766 @@
+{
+  "session_start": "2026-12-04T05:37:37.091+00:00",
+  "trials": [
+    {
+      "number": 1,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:37:44.121+00:00",
+      "end": "2026-12-04T05:38:45.363+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:38:40.733+00:00",
+          "timestamp": "2026-12-04T05:38:44.285+00:00",
+          "created_at": "2026-12-04T05:39:02.243+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.9344502091407776,
+          "camera_votes": {
+            "Zeusu": 3
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 6
+          },
+          "weight": null,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": "Zeusu",
+          "weight_match": "unavailable",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/a3fe35e3a5614ecfa82593cdc65a0e24.jpg",
+          "visit_id": "a3fe35e3a5614ecfa82593cdc65a0e24",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 2,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:38:45.381+00:00",
+      "end": "2026-12-04T05:41:20.675+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:41:08.662+00:00",
+          "timestamp": "2026-12-04T05:41:17.765+00:00",
+          "created_at": "2026-12-04T05:41:30.299+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.9143747091293335,
+          "camera_votes": {
+            "Zeusu": 3,
+            "Kujza": 1
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 12
+          },
+          "weight": 11.66,
+          "status": "confirmed",
+          "automatic": false,
+          "user_response": "yes",
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "acceptable",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/5b169e3a644841f4875cabffcb1d2501.jpg",
+          "visit_id": "5b169e3a644841f4875cabffcb1d2501",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 11.66,
+          "measurement_weight": 11.66
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 3,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:41:20.691+00:00",
+      "end": "2026-12-04T05:43:11.423+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:43:05.031+00:00",
+          "timestamp": "2026-12-04T05:43:10.816+00:00",
+          "created_at": "2026-12-04T05:43:55.480+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.9595224857330322,
+          "camera_votes": {
+            "Zeusu": 2
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 8
+          },
+          "weight": null,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": "Zeusu",
+          "weight_match": "unavailable",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/35198cdea1764533bc4bd1c31bf75b30.jpg",
+          "visit_id": "35198cdea1764533bc4bd1c31bf75b30",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 4,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:43:11.440+00:00",
+      "end": "2026-12-04T05:44:26.992+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:44:19.203+00:00",
+          "timestamp": "2026-12-04T05:44:26.101+00:00",
+          "created_at": "2026-12-04T05:44:41.435+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.9148304462432861,
+          "camera_votes": {
+            "Zeusu": 2
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 10
+          },
+          "weight": 11.93,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": null,
+          "visit_id": "9b14af8738b84d818ca26f9dee662953",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 11.93,
+          "measurement_weight": 11.93
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 5,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:44:27.003+00:00",
+      "end": "2026-12-04T05:45:32.262+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:45:26.920+00:00",
+          "timestamp": "2026-12-04T05:45:31.836+00:00",
+          "created_at": "2026-12-04T05:45:57.891+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.8872827887535095,
+          "camera_votes": {
+            "Zeusu": 3
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 8
+          },
+          "weight": 12.03,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "acceptable",
+          "image_path": null,
+          "visit_id": "b65d50362cf749a2b0d263aa49639b01",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 12.03,
+          "measurement_weight": 12.03
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 6,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:45:32.267+00:00",
+      "end": "2026-12-04T05:46:05.264+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:45:58.959+00:00",
+          "timestamp": "2026-12-04T05:46:04.847+00:00",
+          "created_at": "2026-12-04T05:46:41.397+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.8993135094642639,
+          "camera_votes": {
+            "Zeusu": 3
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 9
+          },
+          "weight": 11.95,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": null,
+          "visit_id": "0668e3851475429191d99256550d0c4b",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 11.95,
+          "measurement_weight": 11.95
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 7,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:46:05.274+00:00",
+      "end": "2026-12-04T05:46:28.753+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:46:22.427+00:00",
+          "timestamp": "2026-12-04T05:46:28.316+00:00",
+          "created_at": "2026-12-04T05:46:50.845+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.9356142282485962,
+          "camera_votes": {
+            "Zeusu": 4,
+            "Kujza": 1
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 9
+          },
+          "weight": 11.52,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": null,
+          "visit_id": "06ce6500fb33482298d6dd01dfc31cb0",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 11.52,
+          "measurement_weight": 11.52
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 8,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:46:28.792+00:00",
+      "end": "2026-12-04T05:46:52.690+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:46:44.937+00:00",
+          "timestamp": "2026-12-04T05:46:50.714+00:00",
+          "created_at": "2026-12-04T05:47:43.818+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.8952248692512512,
+          "camera_votes": {
+            "Zeusu": 3
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 9
+          },
+          "weight": 11.33,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": null,
+          "visit_id": "cd7940cd37c94d4cbabc241c80929872",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 11.33,
+          "measurement_weight": 11.33
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 9,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:46:52.701+00:00",
+      "end": "2026-12-04T05:47:23.778+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:47:16.288+00:00",
+          "timestamp": "2026-12-04T05:47:23.287+00:00",
+          "created_at": "2026-12-04T05:47:34.097+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.9017254710197449,
+          "camera_votes": {
+            "Zeusu": 5
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 10
+          },
+          "weight": 11.32,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": null,
+          "visit_id": "a9ccfec86d9847c3a23e32477ca61f20",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 11.32,
+          "measurement_weight": 11.32
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 10,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:47:23.783+00:00",
+      "end": "2026-12-04T05:47:53.777+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:47:48.453+00:00",
+          "timestamp": "2026-12-04T05:47:54.294+00:00",
+          "created_at": "2026-12-04T05:48:26.038+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.902217447757721,
+          "camera_votes": {
+            "Zeusu": 2
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 9
+          },
+          "weight": 11.77,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": null,
+          "visit_id": "ce805347c2f14c2bb168bde4e99fb5f0",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 11.77,
+          "measurement_weight": 11.77
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 11,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:47:53.790+00:00",
+      "end": "2026-12-04T05:48:17.885+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:48:11.828+00:00",
+          "timestamp": "2026-12-04T05:48:17.652+00:00",
+          "created_at": "2026-12-04T05:49:15.094+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.8699408769607544,
+          "camera_votes": {
+            "Zeusu": 3,
+            "Kujza": 1
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 9
+          },
+          "weight": 11.15,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": null,
+          "visit_id": "5179a5b84a4046e5ad8a548a411890d2",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 11.15,
+          "measurement_weight": 11.15
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 12,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:48:17.903+00:00",
+      "end": "2026-12-04T05:48:43.677+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:48:37.734+00:00",
+          "timestamp": "2026-12-04T05:48:43.924+00:00",
+          "created_at": "2026-12-04T05:49:25.418+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.8347795009613037,
+          "camera_votes": {
+            "Zeusu": 2
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 9
+          },
+          "weight": 11.26,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": null,
+          "visit_id": "6eb3fd02a17e46b582edf530b33edad1",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 11.26,
+          "measurement_weight": 11.26
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 13,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:57:52.610+00:00",
+      "end": "2026-12-04T05:58:47.379+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:58:39.255+00:00",
+          "timestamp": "2026-12-04T05:58:46.461+00:00",
+          "created_at": "2026-12-04T05:59:22.172+00:00",
+          "camera_cat": null,
+          "camera_confidence": 0,
+          "camera_votes": {
+            "Zeusu": 1,
+            "Kujza": 1
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 10
+          },
+          "weight": 11.54,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/df8146fff28847c18279682e9872a4d2.jpg",
+          "visit_id": "df8146fff28847c18279682e9872a4d2",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 14,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:58:47.392+00:00",
+      "end": "2026-12-04T05:59:10.782+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:59:04.907+00:00",
+          "timestamp": "2026-12-04T05:59:11.040+00:00",
+          "created_at": "2026-12-04T06:00:06.646+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.9239194393157959,
+          "camera_votes": {
+            "Zeusu": 5
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 9
+          },
+          "weight": null,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": "Zeusu",
+          "weight_match": "unavailable",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/282d0ebe2cd542fb93fb3d98da9f2c51.jpg",
+          "visit_id": "282d0ebe2cd542fb93fb3d98da9f2c51",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 15,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:59:10.807+00:00",
+      "end": "2026-12-04T05:59:34.728+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:59:29.493+00:00",
+          "timestamp": "2026-12-04T05:59:34.373+00:00",
+          "created_at": "2026-12-04T06:00:16.614+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.9322258234024048,
+          "camera_votes": {
+            "Zeusu": 4
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 8
+          },
+          "weight": 10.9,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": null,
+          "visit_id": "c6b216d501a24cc4b79d06cbcf7e0d24",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 10.9,
+          "measurement_weight": 10.9
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 16,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T05:59:34.750+00:00",
+      "end": "2026-12-04T06:00:00.712+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:59:55.259+00:00",
+          "timestamp": "2026-12-04T06:00:00.138+00:00",
+          "created_at": "2026-12-04T06:01:07.112+00:00",
+          "camera_cat": null,
+          "camera_confidence": 0,
+          "camera_votes": {
+            "Zeusu": 1
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 7
+          },
+          "weight": 10.43,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/d4d4e8813a8c4d5f9f1629a05192aad5.jpg",
+          "visit_id": "d4d4e8813a8c4d5f9f1629a05192aad5",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 17,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T06:00:00.731+00:00",
+      "end": "2026-12-04T06:00:31.460+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T06:00:23.729+00:00",
+          "timestamp": "2026-12-04T06:00:30.967+00:00",
+          "created_at": "2026-12-04T06:00:55.946+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.7578344941139221,
+          "camera_votes": {
+            "Zeusu": 2
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 10
+          },
+          "weight": 11.1,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": null,
+          "visit_id": "541ad2363aa54952add9a58dc1ea3574",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 11.1,
+          "measurement_weight": 11.1
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 18,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T06:00:31.496+00:00",
+      "end": "2026-12-04T06:00:57.562+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T06:00:48.277+00:00",
+          "timestamp": "2026-12-04T06:00:57.019+00:00",
+          "created_at": "2026-12-04T06:01:51.587+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.740135669708252,
+          "camera_votes": {
+            "Zeusu": 4
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 11
+          },
+          "weight": 12.18,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "acceptable",
+          "image_path": null,
+          "visit_id": "c4a1e0e1e6434499a3bc3cc1adb8ce4a",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 12.18,
+          "measurement_weight": 12.18
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 19,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-04T06:00:57.575+00:00",
+      "end": "2026-12-04T06:01:26.544+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T06:01:14.395+00:00",
+          "timestamp": "2026-12-04T06:01:26.763+00:00",
+          "created_at": "2026-12-04T06:02:02.766+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.7955778241157532,
+          "camera_votes": {
+            "Zeusu": 4
+          },
+          "ble_cat": "Zeusu",
+          "ble_votes": {
+            "Zeusu": 13
+          },
+          "weight": 10.83,
+          "status": "automatic",
+          "automatic": true,
+          "user_response": null,
+          "visit_logged": true,
+          "cat_id": "Zeusu",
+          "weight_match": "ambiguous",
+          "image_path": null,
+          "visit_id": "f1459128b99d460aaf8f0787b2d16129",
+          "visit_doc_count": 1,
+          "weight_doc_count": 1,
+          "visit_doc_cats": [
+            "Zeusu"
+          ],
+          "visit_weight": 10.83,
+          "measurement_weight": 10.83
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    }
+  ],
+  "unmatched_events": {},
+  "initial_visit_count": 8,
+  "end_visit_count": 29
+}

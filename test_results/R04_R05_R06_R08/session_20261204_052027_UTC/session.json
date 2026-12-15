@@ -1,0 +1,237 @@
+{
+  "session_start": "2026-12-04T05:20:27.165+00:00",
+  "trials": [
+    {
+      "number": 1,
+      "actual_cat": "Kujza",
+      "start": "2026-12-04T05:20:31.616+00:00",
+      "end": "2026-12-04T05:22:49.518+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:22:45.530+00:00",
+          "timestamp": "2026-12-04T05:22:48.902+00:00",
+          "created_at": "2026-12-04T05:23:15.621+00:00",
+          "camera_cat": "Kujza",
+          "camera_confidence": 0.9138327836990356,
+          "camera_votes": {
+            "Kujza": 4
+          },
+          "ble_cat": "Kujza",
+          "ble_votes": {
+            "Kujza": 8
+          },
+          "weight": null,
+          "status": "confirmed_no_valid_weight",
+          "automatic": false,
+          "user_response": "yes",
+          "visit_logged": false,
+          "cat_id": "Kujza",
+          "weight_match": "unavailable",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/87b20559f6274365ac36fcb9f5eeb8b1.jpg",
+          "visit_id": "87b20559f6274365ac36fcb9f5eeb8b1",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 2,
+      "actual_cat": "Kujza",
+      "start": "2026-12-04T05:22:49.526+00:00",
+      "end": "2026-12-04T05:25:33.060+00:00",
+      "events": [
+        {
+          "started_at": "2026-12-04T05:25:27.466+00:00",
+          "timestamp": "2026-12-04T05:25:31.724+00:00",
+          "created_at": "2026-12-04T05:25:53.469+00:00",
+          "camera_cat": "Kujza",
+          "camera_confidence": 0.9487482309341431,
+          "camera_votes": {
+            "Kujza": 5
+          },
+          "ble_cat": "Kujza",
+          "ble_votes": {
+            "Kujza": 10
+          },
+          "weight": 1.98,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": "Kujza",
+          "weight_match": "outside_range",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/72efc4595b174b6ca142132aab443334.jpg",
+          "visit_id": "72efc4595b174b6ca142132aab443334",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    },
+    {
+      "number": 3,
+      "actual_cat": "Kujza",
+      "start": "2026-12-04T05:25:33.068+00:00",
+      "end": null,
+      "events": [
+        {
+          "started_at": "2026-12-04T05:27:04.244+00:00",
+          "timestamp": "2026-12-04T05:27:08.509+00:00",
+          "created_at": "2026-12-04T05:27:29.341+00:00",
+          "camera_cat": null,
+          "camera_confidence": 0,
+          "camera_votes": {},
+          "ble_cat": "Kujza",
+          "ble_votes": {
+            "Kujza": 9
+          },
+          "weight": 1.45,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": "Kujza",
+          "weight_match": "outside_range",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/fafb5fed04f346ed8ed04c38b955e8b9.jpg",
+          "visit_id": "fafb5fed04f346ed8ed04c38b955e8b9",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        },
+        {
+          "started_at": "2026-12-04T05:27:13.604+00:00",
+          "timestamp": "2026-12-04T05:27:22.120+00:00",
+          "created_at": "2026-12-04T05:27:59.640+00:00",
+          "camera_cat": null,
+          "camera_confidence": 0,
+          "camera_votes": {
+            "Kujza": 1
+          },
+          "ble_cat": "Kujza",
+          "ble_votes": {
+            "Kujza": 15
+          },
+          "weight": 1.89,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": "Kujza",
+          "weight_match": "outside_range",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/048b214a330546958635b847865ed71e.jpg",
+          "visit_id": "048b214a330546958635b847865ed71e",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        },
+        {
+          "started_at": "2026-12-04T05:27:51.485+00:00",
+          "timestamp": "2026-12-04T05:30:38.612+00:00",
+          "created_at": "2026-12-04T05:30:59.178+00:00",
+          "camera_cat": "Kujza",
+          "camera_confidence": 0.7809118628501892,
+          "camera_votes": {
+            "Okja": 1,
+            "Kujza": 4,
+            "Zeusu": 1
+          },
+          "ble_cat": "Kujza",
+          "ble_votes": {
+            "Kujza": 196
+          },
+          "weight": 3.36,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": "Kujza",
+          "weight_match": "outside_range",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/a83cbaab891e4982adb1257dc5d15fd3.jpg",
+          "visit_id": "a83cbaab891e4982adb1257dc5d15fd3",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        },
+        {
+          "started_at": "2026-12-04T05:31:33.235+00:00",
+          "timestamp": "2026-12-04T05:31:56.769+00:00",
+          "created_at": "2026-12-04T05:32:13.391+00:00",
+          "camera_cat": null,
+          "camera_confidence": 0,
+          "camera_votes": {},
+          "ble_cat": "Kujza",
+          "ble_votes": {
+            "Kujza": 24
+          },
+          "weight": 7.77,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": "Kujza",
+          "weight_match": "outside_range",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/58353d6507ea4bc5bbc14a7a9d4ca3cf.jpg",
+          "visit_id": "58353d6507ea4bc5bbc14a7a9d4ca3cf",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        },
+        {
+          "started_at": "2026-12-04T05:31:57.928+00:00",
+          "timestamp": "2026-12-04T05:32:05.969+00:00",
+          "created_at": "2026-12-04T05:32:55.365+00:00",
+          "camera_cat": null,
+          "camera_confidence": 0,
+          "camera_votes": {},
+          "ble_cat": "Kujza",
+          "ble_votes": {
+            "Kujza": 8
+          },
+          "weight": 11.51,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": null,
+          "weight_match": "acceptable",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/af56c7555c084a60b5f730e6480c4052.jpg",
+          "visit_id": "af56c7555c084a60b5f730e6480c4052",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        },
+        {
+          "started_at": "2026-12-04T05:32:40.900+00:00",
+          "timestamp": "2026-12-04T05:32:46.903+00:00",
+          "created_at": "2026-12-04T05:33:41.270+00:00",
+          "camera_cat": "Zeusu",
+          "camera_confidence": 0.8006131649017334,
+          "camera_votes": {
+            "Zeusu": 8
+          },
+          "ble_cat": "Kujza",
+          "ble_votes": {
+            "Kujza": 9
+          },
+          "weight": 4.99,
+          "status": "pending",
+          "automatic": false,
+          "user_response": null,
+          "visit_logged": false,
+          "cat_id": null,
+          "weight_match": "outside_range",
+          "image_path": "users/mCqinnMzJtOeR93QqnfbW543Eu42/identification_images/120a3332a8bf4af79c3ec55a229e3339.jpg",
+          "visit_id": "120a3332a8bf4af79c3ec55a229e3339",
+          "visit_doc_count": 0,
+          "weight_doc_count": 0
+        }
+      ],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    }
+  ],
+  "unmatched_events": {},
+  "initial_visit_count": 7,
+  "end_visit_count": 8
+}

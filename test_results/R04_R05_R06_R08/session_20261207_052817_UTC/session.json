@@ -1,0 +1,18 @@
+{
+  "session_start": "2026-12-07T05:28:17.236+00:00",
+  "trials": [
+    {
+      "number": 1,
+      "actual_cat": "Zeusu",
+      "start": "2026-12-07T05:28:20.761+00:00",
+      "end": null,
+      "events": [],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    }
+  ],
+  "unmatched_events": {},
+  "initial_visit_count": 653,
+  "end_visit_count": 653
+}

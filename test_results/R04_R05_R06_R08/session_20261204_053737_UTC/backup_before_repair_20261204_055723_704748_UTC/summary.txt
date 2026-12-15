@@ -1,0 +1,18 @@
+PUURFECTLY WIRED — R04 / R05 / R06 / R08 EVIDENCE (REAL VISITS ONLY)
+Session UTC: 2026-12-04T05:37:37.091+00:00
+Physical trials started: 101; finished: 101
+R04 first 20 attempts (camera + BLE + load cells): 10/20 completed attempts
+R04 target: 18 successful detections out of 20 controlled attempts (do not stop early).
+R05 valid one-record completed visits: 10; target: 20.
+R05 multiple-identification-log attempts: none detected
+R06 first 10 eligible completed visits: 10/10; observed results: ['NOT_OBSERVED', 'NOT_OBSERVED', 'NOT_OBSERVED', 'NOT_OBSERVED', 'NOT_OBSERVED', 'NOT_OBSERVED', 'NOT_OBSERVED', 'NOT_OBSERVED', 'NOT_OBSERVED', 'NOT_OBSERVED']
+R08 first 5 eligible completed visits: 5/5; observed results: ['NOT_OBSERVED', 'NOT_OBSERVED', 'NOT_OBSERVED', 'NOT_OBSERVED', 'NOT_OBSERVED']
+Initial Firestore litter_visits count: 8
+Latest Firestore litter_visits count: 18
+Unmatched events: 0
+
+R06 requires operator marking when the COMPLETED record appears in the Flutter UI.
+A pending alert is not a completed visit. Human timing can add reaction delay.
+R08 requires entering the weight exactly as shown in Flutter.
+A manual confirmation cannot replace missing R04 camera or BLE detection evidence.
+These are evidence counts, NOT a final PASS until all approved sample sizes and criteria are checked.

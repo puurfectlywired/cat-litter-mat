@@ -1,0 +1,18 @@
+{
+  "session_start": "2026-12-04T05:16:48.533+00:00",
+  "trials": [
+    {
+      "number": 1,
+      "actual_cat": "Kujza",
+      "start": "2026-12-04T05:16:53.073+00:00",
+      "end": null,
+      "events": [],
+      "app_seen_at": null,
+      "app_weight": null,
+      "notes": ""
+    }
+  ],
+  "unmatched_events": {},
+  "initial_visit_count": 7,
+  "end_visit_count": 7
+}
